@@ -15,6 +15,7 @@ import ScrollToTop from "./components/ScrollToTop";
 import Legal from "./pages/Legal";
 import Configuracoes from "./pages/Configuracoes";
 import Admin from "./pages/Admin";
+import Simulador from "./pages/Simulador";
 
 
 function Router() {
@@ -31,6 +32,7 @@ function Router() {
       <Route path={"/cookies"} component={Legal} />
       <Route path={"/configuracoes"} component={Configuracoes} />
       <Route path={"/admin"} component={Admin} />
+      <Route path={"/simulador"} component={Simulador} />
       <Route path={"/404"} component={NotFound} />
       {/* Final fallback route */}
       <Route component={NotFound} />

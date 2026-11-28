@@ -12,7 +12,7 @@ import {
   DropdownMenuTrigger
 } from "@/components/ui/dropdown-menu";
 import { Sheet, SheetContent, SheetTrigger, SheetTitle, SheetDescription } from "@/components/ui/sheet";
-import { UserCircle, LogOut, Settings, Heart, Menu, Home, Building2, Info, Phone, Mail, ShoppingCart, Crown } from "lucide-react";
+import { UserCircle, LogOut, Settings, Heart, Menu, Home, Building2, Info, Phone, Mail, ShoppingCart, Crown, Calculator } from "lucide-react";
 import { useFavorites } from "@/hooks/useFavorites";
 import { useFavoritesData } from "@/hooks/useFavoritesData";
 import { toast } from "sonner";
@@ -74,6 +74,12 @@ export default function Header() {
           <Link href="/comprar">
             <span className="text-sm text-foreground hover:text-primary transition-colors cursor-pointer">
               Imóveis
+            </span>
+          </Link>
+          <Link href="/simulador">
+            <span className="text-sm font-semibold text-primary hover:text-primary-dark transition-colors cursor-pointer flex items-center gap-1.5">
+              <Calculator className="w-3.5 h-3.5" />
+              Simulador
             </span>
           </Link>
           <Link href="/favoritos">
@@ -177,6 +183,15 @@ export default function Header() {
                           <Building2 className="w-4 h-4 text-slate-600 group-hover:text-primary" />
                         </div>
                         <span className="text-base font-medium text-slate-700 group-hover:text-slate-950">Imóveis</span>
+                      </div>
+                    </Link>
+
+                    <Link href="/simulador">
+                      <div className="flex items-center gap-4 px-4 py-2.5 rounded-2xl hover:bg-slate-50 transition-all group cursor-pointer">
+                        <div className="w-9 h-9 rounded-xl bg-slate-50 flex items-center justify-center group-hover:bg-white group-hover:shadow-md transition-all">
+                          <Calculator className="w-4 h-4 text-slate-600 group-hover:text-primary" />
+                        </div>
+                        <span className="text-base font-medium text-slate-700 group-hover:text-slate-950">Simulador Caixa</span>
                       </div>
                     </Link>
 

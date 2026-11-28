@@ -36,6 +36,11 @@ export default function Footer() {
                   <span className="text-white/90 hover:text-primary transition-colors cursor-pointer">Sobre</span>
                 </Link>
               </li>
+              <li>
+                <Link href="/simulador">
+                  <span className="text-white/90 hover:text-primary transition-colors cursor-pointer">Simulador Habitacional Caixa</span>
+                </Link>
+              </li>
 
             </ul>
           </div>
@@ -46,8 +51,8 @@ export default function Footer() {
             <ul className="space-y-4">
               <li className="flex items-center gap-3">
                 <Mail className="w-4 h-4 text-primary" />
-                <a href="mailto:contato@adjsimoveis.com.br" className="text-white/90 hover:text-primary transition-colors">
-                  contato@adjsimoveis.com.br
+                <a href="mailto:galdinojc.jc@gmail.com" className="text-white/90 hover:text-primary transition-colors">
+                  galdinojc.jc@gmail.com
                 </a>
               </li>
               <li className="flex items-center gap-3">

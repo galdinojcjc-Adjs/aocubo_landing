@@ -28,6 +28,7 @@ import {
     PhoneCall,
     Info,
     ArrowUpRight,
+    Calculator,
     Camera,
     Loader2
 } from "lucide-react";
@@ -459,6 +460,16 @@ export default function PropertyDetails() {
                                         <p className="text-[10px] opacity-60 font-medium italic">
                                             * Valor a partir da unidade mais econômica.
                                         </p>
+
+                                        <Link href={`/simulador?valor=${displayData.price || 250000}`}>
+                                            <button
+                                                type="button"
+                                                className="w-full mt-4 py-3 px-4 rounded-2xl bg-primary hover:bg-primary/90 text-slate-950 font-bold text-xs uppercase tracking-wider transition-all flex items-center justify-center gap-2 shadow-lg shadow-primary/20 cursor-pointer"
+                                            >
+                                                <Calculator className="w-4 h-4" />
+                                                Simular Financiamento Caixa
+                                            </button>
+                                        </Link>
                                     </div>
                                     <CardContent className="p-8 pb-4 space-y-6">
                                         <div className="space-y-4">

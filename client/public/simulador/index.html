@@ -1,0 +1,1243 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" href="/favicon.ico" />
+  <title>Simulador de Financiamento Caixa 2026 - ADJ'S Imóveis</title>
+  
+  <!-- Fontes Oficiais ADJ'S Imóveis -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Domine:ital,wght@0,400;0,600;0,700;1,400;1,600&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            serif: ['Domine', 'serif'],
+            sans: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            primary: '#d2b589',
+            'primary-dark': '#b39260',
+            'slate-950': '#070b14',
+            'slate-900': '#0f172a',
+            'slate-850': '#162035',
+            'slate-800': '#1e293b',
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    input[type=range]::-webkit-slider-thumb {
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #d2b589;
+      cursor: pointer;
+      box-shadow: 0 0 10px rgba(210, 181, 137, 0.5);
+    }
+    .gold-gradient {
+      background: linear-gradient(135deg, #f5e6cc 0%, #d2b589 50%, #a8834b 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .gold-badge {
+      background: linear-gradient(135deg, rgba(210, 181, 137, 0.15) 0%, rgba(210, 181, 137, 0.05) 100%);
+      border: 1px solid rgba(210, 181, 137, 0.3);
+    }
+    .amber-glow {
+      box-shadow: 0 0 25px rgba(245, 158, 11, 0.18);
+    }
+    .emerald-glow {
+      box-shadow: 0 0 25px rgba(16, 185, 129, 0.18);
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 font-sans antialiased min-h-screen selection:bg-primary/30 selection:text-white">
+
+  <!-- HEADER OFICIAL ADJ'S IMÓVEIS -->
+  <header class="border-b border-slate-800/80 bg-slate-950/80 backdrop-blur-md sticky top-0 z-50">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
+      
+      <!-- Logo -->
+      <a href="/" class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-400/20 to-amber-600/30 border border-primary/40 flex items-center justify-center text-primary font-serif font-bold text-lg shadow-lg shadow-primary/10">
+          A
+        </div>
+        <div>
+          <span class="text-xl sm:text-2xl font-serif italic text-white tracking-wide">ADJ'S Imóveis</span>
+          <span class="hidden sm:block text-[9px] uppercase tracking-[0.25em] text-primary font-medium">Curadoria Premium</span>
+        </div>
+      </a>
+
+      <!-- Menu Desktop -->
+      <nav class="hidden md:flex items-center gap-8 text-sm font-medium">
+        <a href="/" class="text-slate-300 hover:text-primary transition-colors">Início</a>
+        <a href="/comprar" class="text-slate-300 hover:text-primary transition-colors">Imóveis</a>
+        <a href="/simulador" class="text-primary font-semibold flex items-center gap-1.5 border-b-2 border-primary pb-1">
+          <i data-lucide="calculator" class="w-4 h-4"></i> Simulador
+        </a>
+        <a href="/favoritos" class="text-slate-300 hover:text-primary transition-colors">Favoritos</a>
+        <a href="/sobre" class="text-slate-300 hover:text-primary transition-colors">Sobre</a>
+      </nav>
+
+      <!-- Botão Contato / WhatsApp -->
+      <div class="flex items-center gap-3">
+        <a href="https://wa.me/5511995137769" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 bg-gradient-to-r from-primary to-primary-dark hover:brightness-110 text-slate-950 px-4 sm:px-5 py-2.5 rounded-full font-semibold text-xs tracking-wider uppercase transition-all shadow-lg shadow-primary/20">
+          <i data-lucide="phone" class="w-3.5 h-3.5"></i> <span class="hidden xs:inline">Falar com</span> Corretor
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- HERO SECTION -->
+  <section class="relative overflow-hidden py-9 md:py-12 border-b border-slate-800 bg-gradient-to-b from-slate-900 to-slate-950">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 text-center">
+      <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full gold-badge text-primary text-xs font-semibold uppercase tracking-widest mb-3">
+        <i data-lucide="landmark" class="w-3.5 h-3.5"></i> Tabela Oficial Caixa Aqui • Parâmetros Atualizados Abril/2026
+      </div>
+      <h1 class="text-3xl sm:text-5xl font-serif italic text-white mb-3 leading-tight">
+        Simulador de Financiamento Habitacional
+      </h1>
+      <p class="text-slate-400 text-xs sm:text-sm max-w-3xl mx-auto font-light leading-relaxed">
+        Cálculo exato baseado na sua <strong class="text-slate-200">renda bruta comprovada</strong> de acordo com a tabela oficial da Caixa Econômica Federal (420 meses com/sem redutor e subsídio federal/estadual). Veja em tempo real quanto você aprova e o <strong class="text-amber-300">valor restante de diferença</strong> para o imóvel.
+      </p>
+
+      <!-- Banner de Aviso / Disclaimer Transparente -->
+      <div class="mt-5 p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/20 text-amber-200 text-xs max-w-3xl mx-auto flex items-start gap-3 text-left">
+        <i data-lucide="shield-alert" class="w-4 h-4 text-amber-400 flex-shrink-0 mt-0.5"></i>
+        <span>
+          <strong>Base Oficial Caixa (Abril/2026):</strong> Simulação balizada pela tabela referencial Metrocasa / Caixa Aqui (faixa etária base 30 anos, 420 meses, parcelamento morando de até 30% da renda). A aprovação definitiva está sujeita à homologação documental bancária.
+        </span>
+      </div>
+    </div>
+  </section>
+
+  <!-- SIMULATOR CONTAINER -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-10">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+      
+      <!-- COLUNA DA ESQUERDA: FORMULÁRIO (7 COLUNAS) -->
+      <div class="lg:col-span-7 space-y-6">
+
+        <!-- 1. DADOS DE RENDA & PROPONENTES (FOCO NA RENDA) -->
+        <div class="bg-slate-900/90 border border-slate-800 rounded-3xl p-6 sm:p-7 shadow-xl space-y-5">
+          <div class="flex items-center gap-3 pb-4 border-b border-slate-800">
+            <div class="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center border border-primary/20">
+              <i data-lucide="badge-dollar-sign" class="w-4 h-4"></i>
+            </div>
+            <div>
+              <h2 class="text-lg font-serif italic text-white">1. Sua Renda & Composição Familiar</h2>
+              <p class="text-xs text-slate-400">A tabela Caixa define o financiamento e a parcela (30%) diretamente pela renda bruta</p>
+            </div>
+          </div>
+
+          <!-- Comprar Sozinho ou Compor Renda -->
+          <div class="p-4 rounded-2xl bg-slate-950/80 border border-slate-800/80 space-y-4">
+            <div class="flex items-start justify-between gap-3">
+              <div>
+                <span class="inline-block px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-primary/10 text-primary mb-1">Critério 1 • Proponentes</span>
+                <h3 class="text-sm font-semibold text-white">Pretende comprar sozinho ou compor renda com mais alguém?</h3>
+                <p class="text-xs text-slate-400">Somar a renda de cônjuge ou familiar aumenta proporcionalmente a capacidade de financiamento</p>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <button type="button" id="btnSozinho" onclick="setComporRenda(false)" class="py-2.5 px-3 rounded-xl text-xs font-semibold border text-center transition-all flex items-center justify-center gap-2 bg-primary text-slate-950 border-primary shadow-md shadow-primary/10">
+                <i data-lucide="user" class="w-4 h-4"></i> Comprar Sozinho
+              </button>
+              <button type="button" id="btnCompor" onclick="setComporRenda(true)" class="py-2.5 px-3 rounded-xl text-xs font-semibold border text-center transition-all flex items-center justify-center gap-2 bg-slate-900 text-slate-300 border-slate-800 hover:bg-slate-800">
+                <i data-lucide="users" class="w-4 h-4"></i> Compor Renda
+              </button>
+            </div>
+
+            <!-- Campos Proponente 1 (Titular) -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 pt-2">
+              <div>
+                <label class="block text-[11px] text-slate-400 mb-1">CPF (Titular)</label>
+                <input type="text" id="cpf1Input" maxlength="14" oninput="mascaraCpf(this)" class="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-white text-sm font-mono focus:border-primary focus:outline-none" placeholder="000.000.000-00" />
+              </div>
+              <div>
+                <label class="block text-[11px] text-slate-400 mb-1 font-semibold text-primary">Renda Bruta Mensal (R$)*</label>
+                <input type="number" id="renda1Input" value="1880" step="50" min="500" class="w-full bg-slate-900 border border-primary/40 rounded-xl px-3 py-2 text-white text-sm font-mono font-bold focus:border-primary focus:outline-none" placeholder="Ex: 1880" />
+              </div>
+              <div>
+                <label class="block text-[11px] text-slate-400 mb-1">Ano de Nascimento</label>
+                <input type="number" id="anoNasc1Input" value="1996" min="1940" max="2008" class="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-white text-sm font-mono focus:border-primary focus:outline-none" />
+              </div>
+              <div>
+                <label class="block text-[11px] text-slate-400 mb-1">Saldo de FGTS (R$)</label>
+                <input type="number" id="fgts1Input" value="5000" step="500" min="0" class="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-white text-sm font-mono focus:border-primary focus:outline-none" placeholder="Opcional" />
+              </div>
+            </div>
+
+            <!-- Campos Proponente 2 (Oculto se sozinho) -->
+            <div id="boxProponente2" class="hidden border-t border-slate-800/80 pt-3 space-y-2">
+              <span class="text-xs font-semibold text-amber-400 flex items-center gap-1.5">
+                <i data-lucide="user-plus" class="w-3.5 h-3.5"></i> Dados do 2º Proponente
+              </span>
+              <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
+                <div>
+                  <label class="block text-[11px] text-slate-400 mb-1">CPF (2º Titular)</label>
+                  <input type="text" id="cpf2Input" maxlength="14" oninput="mascaraCpf(this)" class="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-white text-sm font-mono focus:border-primary focus:outline-none" placeholder="000.000.000-00" />
+                </div>
+                <div>
+                  <label class="block text-[11px] text-slate-400 mb-1 font-semibold text-amber-400">Renda Bruta (2º Titular)</label>
+                  <input type="number" id="renda2Input" value="1500" step="50" min="0" class="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-white text-sm font-mono focus:border-primary focus:outline-none" placeholder="Ex: 1500" />
+                </div>
+                <div>
+                  <label class="block text-[11px] text-slate-400 mb-1">Ano de Nascimento (2º)</label>
+                  <input type="number" id="anoNasc2Input" value="1998" min="1940" max="2008" class="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-white text-sm font-mono focus:border-primary focus:outline-none" />
+                </div>
+                <div>
+                  <label class="block text-[11px] text-slate-400 mb-1">Saldo de FGTS (2º)</label>
+                  <input type="number" id="fgts2Input" value="3000" step="500" min="0" class="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-white text-sm font-mono focus:border-primary focus:outline-none" placeholder="Opcional" />
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. VALOR DO IMÓVEL & ENTRADA INFORMADA -->
+        <div class="bg-slate-900/90 border border-slate-800 rounded-3xl p-6 sm:p-7 shadow-xl space-y-5">
+          <div class="flex items-center gap-3 pb-4 border-b border-slate-800">
+            <div class="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center border border-primary/20">
+              <i data-lucide="home" class="w-4 h-4"></i>
+            </div>
+            <div>
+              <h2 class="text-lg font-serif italic text-white">2. Valor do Imóvel & Entrada Informada</h2>
+              <p class="text-xs text-slate-400">Defina o imóvel pretendido e o valor que possui reservado para entrada</p>
+            </div>
+          </div>
+
+          <!-- Valor do Imóvel -->
+          <div>
+            <div class="flex justify-between items-center mb-2">
+              <label for="valorImovelSlider" class="text-xs font-semibold text-slate-300 uppercase tracking-wider">
+                Valor Total do Imóvel Pretendido
+              </label>
+              <span id="valorImovelBadge" class="text-primary font-bold text-lg font-mono">R$ 250.000</span>
+            </div>
+            <input type="range" id="valorImovelSlider" min="120000" max="2500000" step="5000" value="250000" class="w-full h-2 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-primary" />
+            <div class="flex justify-between text-[11px] text-slate-500 mt-1">
+              <span>R$ 120 mil</span>
+              <span>R$ 275 mil (Teto MCMV 1/2)</span>
+              <span>R$ 400 mil (MCMV 3)</span>
+              <span>R$ 2.5 mi+</span>
+            </div>
+          </div>
+
+          <!-- Entrada Informada e Prazo -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
+            <div>
+              <div class="flex justify-between items-center mb-1.5">
+                <label for="entradaValorInput" class="text-xs font-semibold text-slate-300 uppercase tracking-wider">
+                  Entrada Informada (R$)
+                </label>
+                <span id="entradaPercentBadge" class="text-primary font-bold text-xs bg-primary/10 border border-primary/20 px-2 py-0.5 rounded-full font-mono">
+                  8.0% do imóvel
+                </span>
+              </div>
+              <div class="relative">
+                <span class="absolute left-3.5 top-2.5 text-slate-500 font-bold text-sm">R$</span>
+                <input 
+                  type="number" 
+                  id="entradaValorInput" 
+                  value="20000" 
+                  step="1000" 
+                  min="0" 
+                  class="w-full bg-slate-950 border border-slate-800 rounded-xl pl-10 pr-3 py-2.5 text-white text-sm font-semibold font-mono focus:border-primary focus:outline-none" 
+                  placeholder="Ex: 20000" 
+                />
+              </div>
+              <!-- Atalhos rápidos de cálculo -->
+              <div class="flex items-center gap-1.5 mt-2">
+                <span class="text-[10px] text-slate-500">Atalhos:</span>
+                <button type="button" onclick="setEntradaPercentual(5)" class="px-2 py-0.5 text-[10px] rounded-lg bg-slate-950 border border-slate-800 hover:border-primary text-slate-400 hover:text-primary transition-colors">5%</button>
+                <button type="button" onclick="setEntradaPercentual(10)" class="px-2 py-0.5 text-[10px] rounded-lg bg-slate-950 border border-slate-800 hover:border-primary text-slate-400 hover:text-primary transition-colors">10%</button>
+                <button type="button" onclick="setEntradaPercentual(15)" class="px-2 py-0.5 text-[10px] rounded-lg bg-slate-950 border border-slate-800 hover:border-primary text-slate-400 hover:text-primary transition-colors">15%</button>
+                <button type="button" onclick="setEntradaPercentual(20)" class="px-2 py-0.5 text-[10px] rounded-lg bg-slate-950 border border-slate-800 hover:border-primary text-slate-400 hover:text-primary transition-colors">20%</button>
+                <button type="button" onclick="setEntradaPercentual(30)" class="px-2 py-0.5 text-[10px] rounded-lg bg-slate-950 border border-slate-800 hover:border-primary text-slate-400 hover:text-primary transition-colors">30%</button>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-2">
+                Prazo Máximo do Financiamento
+              </label>
+              <select id="prazoSelect" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-white text-sm focus:border-primary focus:outline-none">
+                <option value="35" selected>420 meses (35 anos - Base da Tabela Caixa)</option>
+                <option value="30">360 meses (30 anos)</option>
+                <option value="25">300 meses (25 anos)</option>
+                <option value="20">240 meses (20 anos)</option>
+              </select>
+              <p class="text-[11px] text-slate-500 mt-2">Base da tabela: 420 meses. Idade do proponente mais velho + prazo ≤ 80,5 anos.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. OS CRITÉRIOS DETERMINANTES DA CAIXA -->
+        <div class="bg-slate-900/90 border border-slate-800 rounded-3xl p-6 sm:p-7 shadow-xl space-y-4">
+          <div class="flex items-center gap-3 pb-3 border-b border-slate-800">
+            <div class="w-9 h-9 rounded-xl bg-amber-500/10 text-amber-400 flex items-center justify-center border border-amber-500/20">
+              <i data-lucide="check-check" class="w-4 h-4"></i>
+            </div>
+            <div>
+              <h2 class="text-lg font-serif italic text-white">3. Critérios Oficiais da Tabela Caixa</h2>
+              <p class="text-xs text-slate-400">Estes 5 critérios definem a coluna exata da tabela (redutor de juros e subsídio)</p>
+            </div>
+          </div>
+
+          <!-- CRITÉRIO 2: Mais de 3 anos de carteira assinada (Coluna Com Redutor) -->
+          <div class="p-4 rounded-2xl bg-slate-950/80 border border-slate-800/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="space-y-1">
+              <span class="inline-block px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-emerald-500/10 text-emerald-400">Critério 2 • Redutor de Juros</span>
+              <h3 class="text-sm font-semibold text-white">Mais de 3 anos de carteira assinada sob FGTS?</h3>
+              <p class="text-xs text-slate-400">Ativa a coluna <strong class="text-slate-200">"420 meses com redutor"</strong> na tabela oficial, aumentando o valor aprovado.</p>
+            </div>
+            <div class="flex items-center gap-2 self-end sm:self-center">
+              <label class="relative inline-flex items-center cursor-pointer">
+                <input type="checkbox" id="checkFgts3Anos" checked onchange="calcular()" class="sr-only peer" />
+                <div class="w-11 h-6 bg-slate-800 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-500"></div>
+              </label>
+              <span id="fgts3AnosLabel" class="text-xs font-semibold text-emerald-400 w-12 text-center">SIM</span>
+            </div>
+          </div>
+
+          <!-- CRITÉRIO 3: Registrado (CLT) ou Autônomo -->
+          <div class="p-4 rounded-2xl bg-slate-950/80 border border-slate-800/80 space-y-3">
+            <div>
+              <span class="inline-block px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-blue-500/10 text-blue-400">Critério 3 • Vínculo</span>
+              <h3 class="text-sm font-semibold text-white">Vínculo Profissional / Ocupação Principal</h3>
+              <p class="text-xs text-slate-400">Define o tipo de comprovação bancária exigido pela Caixa Econômica Federal.</p>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              <button type="button" onclick="setOcupacao('clt')" id="btnOcupClt" class="p-2.5 rounded-xl border text-xs font-semibold text-center transition-all bg-primary text-slate-950 border-primary">
+                CLT (Carteira)
+              </button>
+              <button type="button" onclick="setOcupacao('servidor')" id="btnOcupServ" class="p-2.5 rounded-xl border text-xs font-semibold text-center transition-all bg-slate-900 text-slate-300 border-slate-800 hover:bg-slate-800">
+                Servidor Público
+              </button>
+              <button type="button" onclick="setOcupacao('autonomo')" id="btnOcupAuto" class="p-2.5 rounded-xl border text-xs font-semibold text-center transition-all bg-slate-900 text-slate-300 border-slate-800 hover:bg-slate-800">
+                Autônomo / MEI
+              </button>
+              <button type="button" onclick="setOcupacao('empresario')" id="btnOcupEmp" class="p-2.5 rounded-xl border text-xs font-semibold text-center transition-all bg-slate-900 text-slate-300 border-slate-800 hover:bg-slate-800">
+                Empresário
+              </button>
+            </div>
+          </div>
+
+          <!-- CRITÉRIO 4: Declaração de Imposto de Renda -->
+          <div class="p-4 rounded-2xl bg-slate-950/80 border border-slate-800/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="space-y-1">
+              <span class="inline-block px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-purple-500/10 text-purple-400">Critério 4 • IRPF</span>
+              <h3 class="text-sm font-semibold text-white">Declara Imposto de Renda Pessoa Física (DIRPF)?</h3>
+              <p class="text-xs text-slate-400">Facilita a aprovação Caixa e validação de rendimentos adicionais.</p>
+            </div>
+            <div class="flex items-center gap-2 self-end sm:self-center">
+              <label class="relative inline-flex items-center cursor-pointer">
+                <input type="checkbox" id="checkIrpf" checked onchange="calcular()" class="sr-only peer" />
+                <div class="w-11 h-6 bg-slate-800 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
+              </label>
+              <span id="irpfLabel" class="text-xs font-semibold text-primary w-12 text-center">SIM</span>
+            </div>
+          </div>
+
+          <!-- CRITÉRIO 5: Dependente Menor (Coluna Subsídio C/Dep vs S/Dep) -->
+          <div class="p-4 rounded-2xl bg-slate-950/80 border border-slate-800/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="space-y-1">
+              <span class="inline-block px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-amber-500/10 text-amber-400">Critério 5 • Subsídio C/Dep vs S/Dep</span>
+              <h3 class="text-sm font-semibold text-white">Possui dependente menor de idade ou coabita com filho?</h3>
+              <p class="text-xs text-slate-400">Seleciona a coluna <strong class="text-slate-200">"Subsídio C/Dep."</strong> na tabela (ex: R$ 55.000 para Faixa 1).</p>
+            </div>
+            <div class="flex items-center gap-2 self-end sm:self-center">
+              <label class="relative inline-flex items-center cursor-pointer">
+                <input type="checkbox" id="checkDependente" checked onchange="calcular()" class="sr-only peer" />
+                <div class="w-11 h-6 bg-slate-800 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-amber-400"></div>
+              </label>
+              <span id="dependenteLabel" class="text-xs font-semibold text-amber-400 w-12 text-center">SIM</span>
+            </div>
+          </div>
+
+          <!-- CRITÉRIO 6: Primeiro Imóvel Residencial -->
+          <div class="p-4 rounded-2xl bg-slate-950/80 border border-slate-800/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="space-y-1">
+              <span class="inline-block px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-rose-500/10 text-rose-400">Critério 6 • Lei 6.015/73</span>
+              <h3 class="text-sm font-semibold text-white">É a compra do seu primeiro imóvel residencial?</h3>
+              <p class="text-xs text-slate-400">Garante 50% de desconto no cartório e elegibilidade ao Minha Casa Minha Vida.</p>
+            </div>
+            <div class="flex items-center gap-2 self-end sm:self-center">
+              <label class="relative inline-flex items-center cursor-pointer">
+                <input type="checkbox" id="checkPrimeiroImovel" checked onchange="calcular()" class="sr-only peer" />
+                <div class="w-11 h-6 bg-slate-800 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-rose-400"></div>
+              </label>
+              <span id="primeiroImovelLabel" class="text-xs font-semibold text-rose-400 w-12 text-center">SIM</span>
+            </div>
+          </div>
+
+          <!-- BENEFÍCIO ESTADUAL COMPLEMENTAR: CHEQUE CASA PAULISTA -->
+          <div id="boxCasaPaulistaToggle" class="p-4 rounded-2xl bg-gradient-to-r from-blue-950/40 to-slate-950 border border-blue-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="space-y-1">
+              <span class="inline-block px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-blue-500/20 text-blue-300">Programa Casa Paulista • Nota Oficial II</span>
+              <h3 class="text-sm font-semibold text-white">Incluir Cheque Casa Paulista (+ R$ 16.000,00)?</h3>
+              <p class="text-xs text-slate-400">Válido para empreendimentos em SP para renda até R$ 4.863,00 (Itaquera, Artur Alvim, Cangaíba, etc).</p>
+            </div>
+            <div class="flex items-center gap-2 self-end sm:self-center">
+              <label class="relative inline-flex items-center cursor-pointer">
+                <input type="checkbox" id="checkCasaPaulista" onchange="calcular()" class="sr-only peer" />
+                <div class="w-11 h-6 bg-slate-800 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-500"></div>
+              </label>
+              <span id="casaPaulistaLabel" class="text-xs font-semibold text-slate-500 w-12 text-center">NÃO</span>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- COLUNA DA DIREITA: RESULTADO DA ANÁLISE EM TEMPO REAL (5 COLUNAS) -->
+      <div class="lg:col-span-5 space-y-6">
+
+        <!-- CARD PRINCIPAL DE RESULTADO -->
+        <div class="sticky top-24 bg-gradient-to-b from-slate-900 to-slate-950 border border-slate-800 rounded-3xl p-6 sm:p-7 shadow-2xl space-y-6">
+          
+          <!-- Header do Resultado -->
+          <div class="flex justify-between items-start gap-4 pb-4 border-b border-slate-800">
+            <div>
+              <span id="badgePrograma" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold tracking-wide bg-primary/10 text-primary border border-primary/20">
+                <i data-lucide="award" class="w-3.5 h-3.5"></i> Faixa 1 (HIS 1)
+              </span>
+              <h3 class="text-xl font-serif italic text-white mt-2">Diagnóstico de Aprovação Caixa</h3>
+              <p class="text-[11px] text-slate-400">Base: Tabela Oficial Metrocasa / Caixa Aqui (Abril/2026)</p>
+            </div>
+            <div class="text-right">
+              <span class="text-[10px] text-slate-400 uppercase tracking-widest block">Taxa Oficial</span>
+              <span id="taxaJurosDisplay" class="text-xl font-bold font-mono text-emerald-400">4.25% a.a.</span>
+            </div>
+          </div>
+
+          <!-- BLOCO 1: COMPROMETIMENTO E PARCELA MORANDO DA TABELA -->
+          <div class="p-4 rounded-2xl bg-slate-950 border border-slate-800 space-y-2">
+            <div class="flex justify-between items-center text-xs">
+              <span class="text-slate-400 flex items-center gap-1.5">
+                <i data-lucide="wallet" class="w-3.5 h-3.5 text-primary"></i> Renda Familiar Total:
+              </span>
+              <span id="resRendaTotal" class="text-white font-mono font-bold text-sm">R$ 1.880/mês</span>
+            </div>
+            <div class="flex justify-between items-center text-xs pt-1 border-t border-slate-800/80">
+              <span class="text-slate-400">Parcela Morando Oficial da Tabela (30%):</span>
+              <span id="resParcelaMorando" class="text-primary font-mono font-bold text-sm">R$ 564/mês</span>
+            </div>
+          </div>
+
+          <!-- BLOCO 2: FINANCIAMENTO APROVADO NA TABELA CAIXA (420 MESES) -->
+          <div class="p-4 rounded-2xl bg-slate-950 border border-slate-800 space-y-3">
+            <div class="flex items-center justify-between text-xs pb-1 border-b border-slate-800/60">
+              <span class="font-bold text-slate-300 uppercase tracking-wider text-[11px] flex items-center gap-1.5">
+                <i data-lucide="landmark" class="w-3.5 h-3.5 text-emerald-400"></i> Financiamento Aprovado Caixa
+              </span>
+              <span id="badgeColunaTabela" class="text-[9px] bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded-full font-mono font-bold">
+                420 meses com redutor
+              </span>
+            </div>
+
+            <div class="flex items-baseline justify-between">
+              <div>
+                <span class="text-[10px] text-slate-400 block">Capacidade pela Renda (420 meses):</span>
+                <span id="resFinanciamentoAprovado" class="text-2xl sm:text-3xl font-extrabold font-mono text-emerald-400 tracking-tight">R$ 116.700</span>
+              </div>
+              <div class="text-right">
+                <span class="text-[10px] text-slate-400 block">1ª Parcela:</span>
+                <span id="resParcelaExibida" class="text-sm font-bold font-mono text-white">R$ 564/mês</span>
+              </div>
+            </div>
+
+            <!-- Comparativo com vs sem redutor -->
+            <div class="grid grid-cols-2 gap-2 pt-2 border-t border-slate-800/80 text-[11px]">
+              <div class="p-2 rounded-xl bg-slate-900 border border-slate-800">
+                <span class="text-[10px] text-slate-400 block">Com Redutor (3+ anos FGTS):</span>
+                <strong id="subFinComRedutor" class="text-emerald-400 font-mono">R$ 116.700</strong>
+              </div>
+              <div class="p-2 rounded-xl bg-slate-900 border border-slate-800">
+                <span class="text-[10px] text-slate-400 block">Sem Redutor (Padrão):</span>
+                <strong id="subFinSemRedutor" class="text-slate-300 font-mono">R$ 109.400</strong>
+              </div>
+            </div>
+          </div>
+
+          <!-- BLOCO 3: SOMA DOS RECURSOS DISPONÍVEIS (PODER DE COMPRA) -->
+          <div class="bg-slate-950/90 border border-slate-800 rounded-2xl p-4 space-y-2.5 text-xs">
+            <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 pb-1 border-b border-slate-800 flex items-center justify-between">
+              <span>Composição dos Seus Recursos</span>
+              <span class="text-primary font-mono text-[10px]">Tabela Caixa 2026</span>
+            </div>
+
+            <!-- 1. Financiamento -->
+            <div class="flex justify-between items-center py-1 border-b border-slate-800/60">
+              <span class="text-slate-300 flex items-center gap-1.5">
+                <i data-lucide="landmark" class="w-3.5 h-3.5 text-emerald-400"></i> Financiamento Aprovado Caixa:
+              </span>
+              <span id="rowFinValor" class="text-emerald-400 font-bold font-mono text-sm">+ R$ 116.700</span>
+            </div>
+
+            <!-- 2. Subsídio Federal MCMV -->
+            <div id="rowSubsidio" class="flex justify-between items-center py-1 border-b border-slate-800/60 text-amber-300">
+              <span class="flex items-center gap-1.5">
+                <i data-lucide="gift" class="w-3.5 h-3.5 text-amber-400"></i> Subsídio Federal (MCMV):
+              </span>
+              <span id="resSubsidio" class="font-bold font-mono text-amber-400 text-sm">+ R$ 55.000</span>
+            </div>
+
+            <!-- 2.1 Cheque Casa Paulista (opcional) -->
+            <div id="rowCasaPaulista" class="hidden flex justify-between items-center py-1 border-b border-slate-800/60 text-blue-300">
+              <span class="flex items-center gap-1.5">
+                <i data-lucide="award" class="w-3.5 h-3.5 text-blue-400"></i> Cheque Casa Paulista (Gov. SP):
+              </span>
+              <span id="resCasaPaulista" class="font-bold font-mono text-blue-400 text-sm">+ R$ 16.000</span>
+            </div>
+
+            <!-- 3. Entrada Informada -->
+            <div class="flex justify-between items-center py-1 border-b border-slate-800/60">
+              <span class="text-slate-300 flex items-center gap-1.5">
+                <i data-lucide="coins" class="w-3.5 h-3.5 text-primary"></i> Entrada em Dinheiro Informada:
+              </span>
+              <span id="resEntradaInformada" class="text-white font-bold font-mono text-sm">+ R$ 20.000</span>
+            </div>
+
+            <!-- 4. Saldo FGTS -->
+            <div id="rowFgts" class="flex justify-between items-center py-1 border-b border-slate-800/60 text-emerald-300">
+              <span class="flex items-center gap-1.5">
+                <i data-lucide="wallet" class="w-3.5 h-3.5 text-emerald-400"></i> Saldo FGTS Utilizado:
+              </span>
+              <span id="resFgts" class="font-bold font-mono text-emerald-400 text-sm">+ R$ 5.000</span>
+            </div>
+
+            <!-- Total Recursos Somados -->
+            <div class="flex justify-between items-center py-2 bg-slate-900/60 px-3 rounded-xl border border-slate-800 text-sm">
+              <span class="text-white font-bold flex items-center gap-1.5">
+                <i data-lucide="check-circle-2" class="w-4 h-4 text-primary"></i> Total de Recursos Somados:
+              </span>
+              <span id="resTotalRecursos" class="text-primary font-bold font-mono text-base">= R$ 196.700</span>
+            </div>
+          </div>
+
+          <!-- BLOCO 4: CAMPO DE DESTAQUE: DIFERENÇA RESTANTE PARA O VALOR TOTAL DO IMÓVEL -->
+          <div id="boxDiferencaRestante" class="p-5 rounded-2xl border transition-all amber-glow bg-gradient-to-br from-amber-500/10 via-slate-900/90 to-slate-950 border-amber-500/40 space-y-3">
+            
+            <div class="flex items-center justify-between">
+              <span id="badgeDiferencaStatus" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                <i data-lucide="alert-triangle" class="w-3.5 h-3.5"></i> Saldo Restante a Cobrir
+              </span>
+              <span class="text-[11px] text-slate-400">Custo do Imóvel: <strong id="resCustoImovelComparativo" class="text-white font-mono">R$ 250.000</strong></span>
+            </div>
+
+            <div class="py-1">
+              <span class="text-xs text-slate-300 block mb-1">Valor que fica restando de diferença:</span>
+              <div class="flex items-baseline gap-2">
+                <span id="resValorDiferenca" class="text-3xl sm:text-4xl font-extrabold font-mono text-amber-300 tracking-tight">R$ 53.300</span>
+                <span id="resPercentualDiferenca" class="text-xs font-mono font-semibold text-amber-400/80">(21.3% do imóvel)</span>
+              </div>
+            </div>
+
+            <p id="msgDiferencaExplicativa" class="text-xs text-slate-300 leading-relaxed pt-1 border-t border-amber-500/20">
+              A sua renda de <strong class="text-white">R$ 1.880</strong> aprova <strong class="text-white">R$ 116.700</strong> de financiamento Caixa (tabela 420m c/ redutor), que somados ao subsídio de <strong class="text-white">R$ 55.000</strong> e sua entrada de <strong class="text-white">R$ 25.000</strong>, totalizam <strong class="text-white">R$ 196.700</strong>. Restam <strong class="text-amber-300">R$ 53.300</strong> para cobrir o custo de R$ 250.000 do imóvel.
+            </p>
+
+            <!-- DICAS PRÁTICAS PARA COBRIR A DIFERENÇA -->
+            <div id="boxDicasDiferenca" class="pt-2 space-y-2 border-t border-slate-800/80">
+              <span class="text-[10px] font-bold uppercase tracking-widest text-slate-400 block">Como cobrir esta diferença:</span>
+              <div class="space-y-1.5 text-xs text-slate-300">
+                <div class="flex items-start gap-2 bg-slate-950/70 p-2.5 rounded-xl border border-slate-800/80">
+                  <i data-lucide="building" class="w-4 h-4 text-primary flex-shrink-0 mt-0.5"></i>
+                  <div>
+                    <strong class="text-white font-semibold">1. Parcelar direto com a Construtora:</strong>
+                    <p class="text-[11px] text-slate-400 mt-0.5" id="msgParcelamentoConstrutora">
+                      Este saldo de R$ 53.300 pode ser parcelado em até 36x de ~R$ 1.481 durante a obra sem juros bancários.
+                    </p>
+                  </div>
+                </div>
+
+                <div class="flex items-start gap-2 bg-slate-950/70 p-2.5 rounded-xl border border-slate-800/80">
+                  <i data-lucide="users" class="w-4 h-4 text-amber-400 flex-shrink-0 mt-0.5"></i>
+                  <div>
+                    <strong class="text-white font-semibold">2. Compor Renda Familiar:</strong>
+                    <p class="text-[11px] text-slate-400 mt-0.5">
+                      Adicione um segundo titular para somar renda e alavancar o financiamento Caixa, zerando a diferença restante.
+                    </p>
+                  </div>
+                </div>
+
+                <div class="flex items-start gap-2 bg-slate-950/70 p-2.5 rounded-xl border border-slate-800/80">
+                  <i data-lucide="landmark" class="w-4 h-4 text-blue-400 flex-shrink-0 mt-0.5"></i>
+                  <div>
+                    <strong class="text-white font-semibold">3. FGTS Futuro & Casa Paulista:</strong>
+                    <p class="text-[11px] text-slate-400 mt-0.5">
+                      Utilize o FGTS Futuro (conforme Nota Oficial III) e o Cheque Casa Paulista de R$ 16.000 para abater diretamente desse saldo.
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- BENEFÍCIO CARTÓRIO 1º IMÓVEL -->
+          <div id="boxEconomiaCartorio" class="p-3.5 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-between text-xs">
+            <div class="flex items-center gap-2">
+              <i data-lucide="file-check" class="w-4 h-4 text-primary"></i>
+              <span class="text-slate-300">Desconto Lei 6.015/73 (1º Imóvel):</span>
+            </div>
+            <span id="resEconomiaCartorio" class="font-bold text-primary font-mono">Economia de R$ 1.500</span>
+          </div>
+
+          <!-- DICAS / ALERTAS GERADOS -->
+          <div class="space-y-2">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 block">Normativas & Tetos Oficiais Caixa:</span>
+            <ul id="listaAlertas" class="text-xs text-slate-400 space-y-1.5 list-disc pl-4">
+              <!-- Preenchido via JavaScript -->
+            </ul>
+          </div>
+
+          <!-- BOTÃO DE DISPARO PARA O WHATSAPP -->
+          <div class="pt-2 space-y-2.5">
+            <button type="button" onclick="enviarSimulacaoWhatsApp()" class="w-full py-4 px-6 rounded-2xl bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-400 hover:to-emerald-500 text-slate-950 font-bold text-sm uppercase tracking-wider transition-all shadow-xl shadow-emerald-500/20 flex items-center justify-center gap-2.5 group">
+              <i data-lucide="message-circle" class="w-5 h-5 text-slate-950 transition-transform group-hover:scale-110"></i>
+              Enviar Análise Oficial ao Corretor
+            </button>
+
+            <button type="button" onclick="copiarResumo()" class="w-full py-2.5 px-4 rounded-xl bg-slate-950 hover:bg-slate-800 text-slate-300 border border-slate-800 font-medium text-xs transition-colors flex items-center justify-center gap-2">
+              <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copiar Resumo da Análise
+            </button>
+          </div>
+
+        </div>
+
+      </div>
+
+    </div>
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="mt-20 border-t border-slate-800 bg-slate-950 py-10 text-center text-xs text-slate-500">
+    <div class="max-w-7xl mx-auto px-4 space-y-3">
+      <p class="font-serif italic text-slate-400 text-sm">ADJ'S Imóveis • Curadoria Premium</p>
+      <p class="max-w-2xl mx-auto text-[11px] leading-relaxed">
+        Simulador habitacional desenvolvido em conformidade com as diretrizes da Caixa Econômica Federal e Sistema Financeiro de Habitação (SFH). Atendimento exclusivo: WhatsApp (11) 99513-7769 • E-mail: galdinojc.jc@gmail.com
+      </p>
+      <p class="text-[10px] text-slate-600 pt-2">© 2026 ADJ'S Imóveis. Todos os direitos reservados.</p>
+    </div>
+  </footer>
+
+  <!-- LÓGICA DE CÁLCULO E INTERATIVIDADE COM A TABELA OFICIAL -->
+  <script>
+
+    // TABELA OFICIAL CAIXA ECONÔMICA FEDERAL - METROCASA / CAIXA AQUI / MB CRÉDITO IMOBILIÁRIO (ATUALIZADO: ABRIL/2026)
+    const TABELA_CAIXA_2026 = [
+      { renda: 1500, taxa: 4.25, comRedutor: 92300, semRedutor: 86500, parcela: 450, subSemDep: 16500, subComDep: 55000, faixa: 'Faixa 1', cat: 'HIS 1' },
+      { renda: 1600, taxa: 4.25, comRedutor: 98700, semRedutor: 92500, parcela: 480, subSemDep: 16500, subComDep: 55000, faixa: 'Faixa 1', cat: 'HIS 1' },
+      { renda: 1700, taxa: 4.25, comRedutor: 105100, semRedutor: 98600, parcela: 510, subSemDep: 16500, subComDep: 55000, faixa: 'Faixa 1', cat: 'HIS 1' },
+      { renda: 1800, taxa: 4.25, comRedutor: 111500, semRedutor: 104600, parcela: 540, subSemDep: 16500, subComDep: 55000, faixa: 'Faixa 1', cat: 'HIS 1' },
+      { renda: 1900, taxa: 4.25, comRedutor: 118000, semRedutor: 110600, parcela: 570, subSemDep: 16500, subComDep: 55000, faixa: 'Faixa 1', cat: 'HIS 1' },
+      { renda: 2000, taxa: 4.25, comRedutor: 124400, semRedutor: 116700, parcela: 600, subSemDep: 15233, subComDep: 50777, faixa: 'Faixa 1', cat: 'HIS 1' },
+      { renda: 2100, taxa: 4.25, comRedutor: 130800, semRedutor: 122700, parcela: 630, subSemDep: 13443, subComDep: 44812, faixa: 'Faixa 1', cat: 'HIS 1' },
+      { renda: 2160, taxa: 4.25, comRedutor: 134700, semRedutor: 126300, parcela: 648, subSemDep: 12433, subComDep: 41444, faixa: 'Faixa 1', cat: 'HIS 1' },
+      { renda: 2160.01, taxa: 4.50, comRedutor: 130400, semRedutor: 122400, parcela: 648, subSemDep: 12518, subComDep: 41729, faixa: 'Faixa 1', cat: 'HIS 1' },
+      { renda: 2200, taxa: 4.50, comRedutor: 132900, semRedutor: 124800, parcela: 660, subSemDep: 11868, subComDep: 39562, faixa: 'Faixa 1', cat: 'HIS 1' },
+      { renda: 2300, taxa: 4.50, comRedutor: 139100, semRedutor: 130600, parcela: 690, subSemDep: 10332, subComDep: 34440, faixa: 'Faixa 1', cat: 'HIS 1' },
+      { renda: 2400, taxa: 4.50, comRedutor: 145300, semRedutor: 136400, parcela: 720, subSemDep: 8920, subComDep: 29735, faixa: 'Faixa 1', cat: 'HIS 1' },
+      { renda: 2500, taxa: 4.50, comRedutor: 151600, semRedutor: 142300, parcela: 750, subSemDep: 7631, subComDep: 25438, faixa: 'Faixa 1', cat: 'HIS 1' },
+      { renda: 2600, taxa: 4.50, comRedutor: 157800, semRedutor: 148100, parcela: 780, subSemDep: 6461, subComDep: 21538, faixa: 'Faixa 1', cat: 'HIS 1' },
+      { renda: 2700, taxa: 4.50, comRedutor: 164000, semRedutor: 154000, parcela: 810, subSemDep: 5408, subComDep: 18026, faixa: 'Faixa 1', cat: 'HIS 1' },
+      { renda: 2800, taxa: 4.50, comRedutor: 170300, semRedutor: 159800, parcela: 840, subSemDep: 4468, subComDep: 14893, faixa: 'Faixa 1', cat: 'HIS 1' },
+      { renda: 2850, taxa: 4.50, comRedutor: 173400, semRedutor: 162800, parcela: 855, subSemDep: 4039, subComDep: 13465, faixa: 'Faixa 1', cat: 'HIS 1' },
+      { renda: 2850.01, taxa: 4.75, comRedutor: 162900, semRedutor: 153100, parcela: 855, subSemDep: 4076, subComDep: 13334, faixa: 'Faixa 2', cat: 'HIS 1' },
+      { renda: 2900, taxa: 4.75, comRedutor: 165900, semRedutor: 155900, parcela: 870, subSemDep: 3672, subComDep: 12008, faixa: 'Faixa 2', cat: 'HIS 1' },
+      { renda: 3000, taxa: 4.75, comRedutor: 172000, semRedutor: 161600, parcela: 900, subSemDep: 2886, subComDep: 9818, faixa: 'Faixa 2', cat: 'HIS 1' },
+      { renda: 3100, taxa: 4.75, comRedutor: 178000, semRedutor: 167300, parcela: 930, subSemDep: 2323, subComDep: 7582, faixa: 'Faixa 2', cat: 'HIS 1' },
+      { renda: 3200, taxa: 4.75, comRedutor: 184000, semRedutor: 172900, parcela: 960, subSemDep: 1803, subComDep: 5880, faixa: 'Faixa 2', cat: 'HIS 1' },
+      { renda: 3200.01, taxa: 5.00, comRedutor: 178300, semRedutor: 167800, parcela: 960, subSemDep: 1821, subComDep: 5947, faixa: 'Faixa 2', cat: 'HIS 1' },
+      { renda: 3300, taxa: 5.00, comRedutor: 184200, semRedutor: 173300, parcela: 990, subSemDep: 0, subComDep: 4659, faixa: 'Faixa 2', cat: 'HIS 1' },
+      { renda: 3400, taxa: 5.00, comRedutor: 190000, semRedutor: 178800, parcela: 1020, subSemDep: 0, subComDep: 3571, faixa: 'Faixa 2', cat: 'HIS 1' },
+      { renda: 3500, taxa: 5.00, comRedutor: 195900, semRedutor: 184300, parcela: 1050, subSemDep: 0, subComDep: 2799, faixa: 'Faixa 2', cat: 'HIS 1' },
+      { renda: 3500.01, taxa: 5.50, comRedutor: 184300, semRedutor: 173700, parcela: 1050, subSemDep: 0, subComDep: 2858, faixa: 'Faixa 2', cat: 'HIS 1' },
+      { renda: 3600, taxa: 5.50, comRedutor: 189800, semRedutor: 178900, parcela: 1080, subSemDep: 0, subComDep: 2384, faixa: 'Faixa 2', cat: 'HIS 1' },
+      { renda: 3700, taxa: 5.50, comRedutor: 195300, semRedutor: 184100, parcela: 1110, subSemDep: 0, subComDep: 2214, faixa: 'Faixa 2', cat: 'HIS 1' },
+      { renda: 3800, taxa: 5.50, comRedutor: 200800, semRedutor: 189300, parcela: 1140, subSemDep: 0, subComDep: 2192, faixa: 'Faixa 2', cat: 'HIS 1' },
+      { renda: 3900, taxa: 5.50, comRedutor: 206300, semRedutor: 194400, parcela: 1170, subSemDep: 0, subComDep: 2171, faixa: 'Faixa 2', cat: 'HIS 1' },
+      { renda: 4000, taxa: 5.50, comRedutor: 211800, semRedutor: 199600, parcela: 1200, subSemDep: 0, subComDep: 2149, faixa: 'Faixa 2', cat: 'HIS 1' },
+      { renda: 4000.01, taxa: 6.50, comRedutor: 188600, semRedutor: 178400, parcela: 1200, subSemDep: 0, subComDep: 0, faixa: 'Faixa 2', cat: 'HIS 1' },
+      { renda: 4100, taxa: 6.50, comRedutor: 193400, semRedutor: 183100, parcela: 1230, subSemDep: 0, subComDep: 0, faixa: 'Faixa 2', cat: 'HIS 1' },
+      { renda: 4200, taxa: 6.50, comRedutor: 198300, semRedutor: 187700, parcela: 1260, subSemDep: 0, subComDep: 0, faixa: 'Faixa 2', cat: 'HIS 1' },
+      { renda: 4300, taxa: 6.50, comRedutor: 203200, semRedutor: 192300, parcela: 1290, subSemDep: 0, subComDep: 0, faixa: 'Faixa 2', cat: 'HIS 1' },
+      { renda: 4400, taxa: 6.50, comRedutor: 208100, semRedutor: 197000, parcela: 1320, subSemDep: 0, subComDep: 0, faixa: 'Faixa 2', cat: 'HIS 1' },
+      { renda: 4500, taxa: 6.50, comRedutor: 213000, semRedutor: 201600, parcela: 1350, subSemDep: 0, subComDep: 0, faixa: 'Faixa 2', cat: 'HIS 1' },
+      { renda: 4600, taxa: 6.50, comRedutor: 217900, semRedutor: 206200, parcela: 1380, subSemDep: 0, subComDep: 0, faixa: 'Faixa 2', cat: 'HIS 1' },
+      { renda: 4700, taxa: 6.50, comRedutor: 220000, semRedutor: 210900, parcela: 1410, subSemDep: 0, subComDep: 0, faixa: 'Faixa 2', cat: 'HIS 1' },
+      { renda: 4800, taxa: 6.50, comRedutor: 220000, semRedutor: 215500, parcela: 1440, subSemDep: 0, subComDep: 0, faixa: 'Faixa 2', cat: 'HIS 1' },
+      { renda: 4863, taxa: 6.50, comRedutor: 220000, semRedutor: 218400, parcela: 1460, subSemDep: 0, subComDep: 0, faixa: 'Faixa 2', cat: 'HIS 1' },
+      { renda: 4900, taxa: 6.50, comRedutor: 220000, semRedutor: 220000, parcela: 1468, subSemDep: 0, subComDep: 0, faixa: 'Faixa 2', cat: 'HIS 1' },
+      { renda: 5000, taxa: 6.50, comRedutor: 220000, semRedutor: 220000, parcela: 1468, subSemDep: 0, subComDep: 0, faixa: 'Faixa 2', cat: 'HIS 1' },
+      { renda: 5000.01, taxa: 7.66, comRedutor: 204600, semRedutor: 194500, parcela: 1500, subSemDep: 0, subComDep: 0, faixa: 'Faixa 3', cat: 'HIS 2' },
+      { renda: 5100, taxa: 7.66, comRedutor: 209000, semRedutor: 198500, parcela: 1530, subSemDep: 0, subComDep: 0, faixa: 'Faixa 3', cat: 'HIS 2' },
+      { renda: 5200, taxa: 7.66, comRedutor: 213300, semRedutor: 202700, parcela: 1560, subSemDep: 0, subComDep: 0, faixa: 'Faixa 3', cat: 'HIS 2' },
+      { renda: 5300, taxa: 7.66, comRedutor: 217600, semRedutor: 206800, parcela: 1590, subSemDep: 0, subComDep: 0, faixa: 'Faixa 3', cat: 'HIS 2' },
+      { renda: 5400, taxa: 7.66, comRedutor: 221900, semRedutor: 210900, parcela: 1620, subSemDep: 0, subComDep: 0, faixa: 'Faixa 3', cat: 'HIS 2' },
+      { renda: 5500, taxa: 7.66, comRedutor: 226300, semRedutor: 215000, parcela: 1650, subSemDep: 0, subComDep: 0, faixa: 'Faixa 3', cat: 'HIS 2' },
+      { renda: 5600, taxa: 7.66, comRedutor: 230600, semRedutor: 219100, parcela: 1680, subSemDep: 0, subComDep: 0, faixa: 'Faixa 3', cat: 'HIS 2' },
+      { renda: 5700, taxa: 7.66, comRedutor: 234900, semRedutor: 223300, parcela: 1710, subSemDep: 0, subComDep: 0, faixa: 'Faixa 3', cat: 'HIS 2' },
+      { renda: 5800, taxa: 7.66, comRedutor: 239200, semRedutor: 227400, parcela: 1740, subSemDep: 0, subComDep: 0, faixa: 'Faixa 3', cat: 'HIS 2' },
+      { renda: 5900, taxa: 7.66, comRedutor: 243500, semRedutor: 231500, parcela: 1770, subSemDep: 0, subComDep: 0, faixa: 'Faixa 3', cat: 'HIS 2' },
+      { renda: 6000, taxa: 7.66, comRedutor: 247900, semRedutor: 235600, parcela: 1800, subSemDep: 0, subComDep: 0, faixa: 'Faixa 3', cat: 'HIS 2' },
+      { renda: 6100, taxa: 7.66, comRedutor: 252200, semRedutor: 239700, parcela: 1830, subSemDep: 0, subComDep: 0, faixa: 'Faixa 3', cat: 'HIS 2' },
+      { renda: 6200, taxa: 7.66, comRedutor: 256500, semRedutor: 243800, parcela: 1860, subSemDep: 0, subComDep: 0, faixa: 'Faixa 3', cat: 'HIS 2' },
+      { renda: 6300, taxa: 7.66, comRedutor: 260800, semRedutor: 247900, parcela: 1890, subSemDep: 0, subComDep: 0, faixa: 'Faixa 3', cat: 'HIS 2' },
+      { renda: 6400, taxa: 7.66, comRedutor: 265100, semRedutor: 252000, parcela: 1920, subSemDep: 0, subComDep: 0, faixa: 'Faixa 3', cat: 'HIS 2' },
+      { renda: 6500, taxa: 7.66, comRedutor: 269500, semRedutor: 256100, parcela: 1950, subSemDep: 0, subComDep: 0, faixa: 'Faixa 3', cat: 'HIS 2' },
+      { renda: 7000, taxa: 7.66, comRedutor: 291100, semRedutor: 276600, parcela: 2100, subSemDep: 0, subComDep: 0, faixa: 'Faixa 3', cat: 'HIS 2' },
+      { renda: 7500, taxa: 7.66, comRedutor: 312700, semRedutor: 297200, parcela: 2250, subSemDep: 0, subComDep: 0, faixa: 'Faixa 3', cat: 'HIS 2' },
+      { renda: 8000, taxa: 7.66, comRedutor: 320000, semRedutor: 317700, parcela: 2400, subSemDep: 0, subComDep: 0, faixa: 'Faixa 3', cat: 'HIS 2' },
+      { renda: 8500, taxa: 7.66, comRedutor: 320000, semRedutor: 320000, parcela: 2416, subSemDep: 0, subComDep: 0, faixa: 'Faixa 3', cat: 'HIS 2' },
+      { renda: 9600, taxa: 7.66, comRedutor: 320000, semRedutor: 320000, parcela: 2416, subSemDep: 0, subComDep: 0, faixa: 'Faixa 3', cat: 'HIS 2' },
+      { renda: 9600.01, taxa: 10.00, comRedutor: 319000, semRedutor: 319000, parcela: 2880, subSemDep: 0, subComDep: 0, faixa: 'Faixa 4 - Classe Média', cat: 'HMP' },
+      { renda: 9700, taxa: 10.00, comRedutor: 322900, semRedutor: 322900, parcela: 2910, subSemDep: 0, subComDep: 0, faixa: 'Faixa 4 - Classe Média', cat: 'HMP' },
+      { renda: 10000, taxa: 10.00, comRedutor: 333300, semRedutor: 333300, parcela: 3000, subSemDep: 0, subComDep: 0, faixa: 'Faixa 4 - Classe Média', cat: 'HMP' },
+      { renda: 11000, taxa: 10.00, comRedutor: 367900, semRedutor: 367900, parcela: 3300, subSemDep: 0, subComDep: 0, faixa: 'Faixa 4 - Classe Média', cat: 'HMP' },
+      { renda: 12000, taxa: 10.00, comRedutor: 402400, semRedutor: 402400, parcela: 3600, subSemDep: 0, subComDep: 0, faixa: 'Faixa 4 - Classe Média', cat: 'HMP' },
+      { renda: 13000, taxa: 10.00, comRedutor: 437000, semRedutor: 437000, parcela: 3900, subSemDep: 0, subComDep: 0, faixa: 'Faixa 4 - Classe Média', cat: 'HMP' },
+      { renda: 14000, taxa: 11.50, comRedutor: 353700, semRedutor: 353700, parcela: 4200, subSemDep: 0, subComDep: 0, faixa: 'SBPE', cat: 'HMP' },
+      { renda: 15000, taxa: 11.50, comRedutor: 379600, semRedutor: 379600, parcela: 4500, subSemDep: 0, subComDep: 0, faixa: 'SBPE', cat: 'HMP' },
+      { renda: 16000, taxa: 11.50, comRedutor: 405500, semRedutor: 405500, parcela: 4800, subSemDep: 0, subComDep: 0, faixa: 'SBPE', cat: 'HMP' },
+      { renda: 17000, taxa: 11.50, comRedutor: 431400, semRedutor: 431400, parcela: 5100, subSemDep: 0, subComDep: 0, faixa: 'SBPE', cat: 'R2V' },
+      { renda: 18000, taxa: 11.50, comRedutor: 457300, semRedutor: 457300, parcela: 5400, subSemDep: 0, subComDep: 0, faixa: 'SBPE', cat: 'R2V' },
+      { renda: 19000, taxa: 11.50, comRedutor: 483200, semRedutor: 483200, parcela: 5700, subSemDep: 0, subComDep: 0, faixa: 'SBPE', cat: 'R2V' }
+    ];
+
+    // Função de Consulta e Interpolação Oficial
+    function consultarTabelaCaixa(renda, temRedutorFgts, temDependente) {
+      if (renda <= TABELA_CAIXA_2026[0].renda) {
+        const r = TABELA_CAIXA_2026[0];
+        const fin = temRedutorFgts ? r.comRedutor : r.semRedutor;
+        const sub = temDependente ? r.subComDep : r.subSemDep;
+        return {
+          taxa: r.taxa,
+          financiamento: fin,
+          finComRedutor: r.comRedutor,
+          finSemRedutor: r.semRedutor,
+          parcela: r.parcela,
+          subsidio: sub,
+          faixa: r.faixa,
+          cat: r.cat
+        };
+      }
+
+      const last = TABELA_CAIXA_2026[TABELA_CAIXA_2026.length - 1];
+      if (renda >= last.renda) {
+        const factor = renda / last.renda;
+        const finCom = Math.round(last.comRedutor * factor);
+        const finSem = Math.round(last.semRedutor * factor);
+        const fin = temRedutorFgts ? finCom : finSem;
+        const parc = Math.round(renda * 0.30);
+        return {
+          taxa: last.taxa,
+          financiamento: fin,
+          finComRedutor: finCom,
+          finSemRedutor: finSem,
+          parcela: parc,
+          subsidio: 0,
+          faixa: last.faixa,
+          cat: last.cat
+        };
+      }
+
+      for (let i = 0; i < TABELA_CAIXA_2026.length - 1; i++) {
+        const r1 = TABELA_CAIXA_2026[i];
+        const r2 = TABELA_CAIXA_2026[i + 1];
+        if (r1.renda <= renda && renda <= r2.renda) {
+          const t = r2.renda > r1.renda ? (renda - r1.renda) / (r2.renda - r1.renda) : 0;
+          const taxa = t < 0.5 ? r1.taxa : r2.taxa;
+          const finCom = Math.round(r1.comRedutor + t * (r2.comRedutor - r1.comRedutor));
+          const finSem = Math.round(r1.semRedutor + t * (r2.semRedutor - r1.semRedutor));
+          const fin = temRedutorFgts ? finCom : finSem;
+
+          const subCom = Math.round(r1.subComDep + t * (r2.subComDep - r1.subComDep));
+          const subSem = Math.round(r1.subSemDep + t * (r2.subSemDep - r1.subSemDep));
+          const sub = temDependente ? subCom : subSem;
+
+          const parc = Math.round(r1.parcela + t * (r2.parcela - r1.parcela));
+
+          return {
+            taxa: taxa,
+            financiamento: fin,
+            finComRedutor: finCom,
+            finSemRedutor: finSem,
+            parcela: parc,
+            subsidio: sub,
+            faixa: r1.faixa,
+            cat: r1.cat
+          };
+        }
+      }
+
+      return {
+        taxa: 7.66,
+        financiamento: 220000,
+        finComRedutor: 220000,
+        finSemRedutor: 220000,
+        parcela: Math.round(renda * 0.30),
+        subsidio: 0,
+        faixa: 'MCMV',
+        cat: 'HIS'
+      };
+    }
+
+    // Estado Global da Simulação
+    const state = {
+      valorImovel: 250000,
+      valorEntrada: 20000,
+      percentualEntrada: 8.0,
+      prazoAnos: 35,
+      comporRenda: false,
+      cpf1: '',
+      renda1: 1880,
+      anoNasc1: 1996,
+      fgts1: 5000,
+      cpf2: '',
+      renda2: 1500,
+      anoNasc2: 1998,
+      fgts2: 3000,
+      tem3AnosFgts: true, // Redutor Caixa
+      ocupacao: 'clt',
+      declaraIrpf: true,
+      temDependente: true,
+      primeiroImovel: true,
+      incluirCasaPaulista: false,
+      ultimoResultado: null,
+    };
+
+    // Máscara dinâmica de CPF (000.000.000-00)
+    function mascaraCpf(input) {
+      let v = input.value.replace(/\\D/g, "");
+      if (v.length > 11) v = v.substring(0, 11);
+      v = v.replace(/(\\d{3})(\\d)/, "$1.$2");
+      v = v.replace(/(\\d{3})(\\d)/, "$1.$2");
+      v = v.replace(/(\\d{3})(\\d{1,2})$/, "$1-$2");
+      input.value = v;
+      calcular();
+    }
+
+    // Atalhos rápidos para porcentagem de entrada
+    function setEntradaPercentual(pct) {
+      const valorImovel = parseFloat(document.getElementById('valorImovelSlider').value) || 250000;
+      const valorEntrada = Math.round((valorImovel * pct) / 100);
+      document.getElementById('entradaValorInput').value = valorEntrada;
+      calcular();
+    }
+
+    // Lê parâmetros da URL (caso venha da página de um imóvel)
+    function carregarParametrosUrl() {
+      const urlParams = new URLSearchParams(window.location.search);
+      const valorParam = urlParams.get('valor');
+      if (valorParam) {
+        const val = parseFloat(valorParam);
+        if (!isNaN(val) && val >= 100000) {
+          state.valorImovel = val;
+          document.getElementById('valorImovelSlider').value = val;
+          document.getElementById('entradaValorInput').value = Math.round(val * 0.10);
+        }
+      }
+    }
+
+    // Toggle Compor Renda
+    function setComporRenda(compor) {
+      state.comporRenda = compor;
+      const btnS = document.getElementById('btnSozinho');
+      const btnC = document.getElementById('btnCompor');
+      const boxP2 = document.getElementById('boxProponente2');
+
+      if (compor) {
+        btnC.className = 'py-2.5 px-3 rounded-xl text-xs font-semibold border text-center transition-all flex items-center justify-center gap-2 bg-primary text-slate-950 border-primary shadow-md shadow-primary/10';
+        btnS.className = 'py-2.5 px-3 rounded-xl text-xs font-semibold border text-center transition-all flex items-center justify-center gap-2 bg-slate-900 text-slate-300 border-slate-800 hover:bg-slate-800';
+        boxP2.classList.remove('hidden');
+      } else {
+        btnS.className = 'py-2.5 px-3 rounded-xl text-xs font-semibold border text-center transition-all flex items-center justify-center gap-2 bg-primary text-slate-950 border-primary shadow-md shadow-primary/10';
+        btnC.className = 'py-2.5 px-3 rounded-xl text-xs font-semibold border text-center transition-all flex items-center justify-center gap-2 bg-slate-900 text-slate-300 border-slate-800 hover:bg-slate-800';
+        boxP2.classList.add('hidden');
+      }
+      calcular();
+    }
+
+    // Seleção de Ocupação
+    function setOcupacao(ocup) {
+      state.ocupacao = ocup;
+      ['clt', 'servidor', 'autonomo', 'empresario'].forEach(item => {
+        const id = 'btnOcup' + item.charAt(0).toUpperCase() + item.slice(1, 4);
+        const el = document.getElementById(id);
+        if (el) {
+          if (item === ocup) {
+            el.className = 'p-2.5 rounded-xl border text-xs font-semibold text-center transition-all bg-primary text-slate-950 border-primary';
+          } else {
+            el.className = 'p-2.5 rounded-xl border text-xs font-semibold text-center transition-all bg-slate-900 text-slate-300 border-slate-800 hover:bg-slate-800';
+          }
+        }
+      });
+      calcular();
+    }
+
+    // MOTOR CENTRAL BASEADO NA TABELA OFICIAL CAIXA (ABRIL/2026)
+    function calcular() {
+      // 1. Atualizar valores a partir do DOM
+      state.valorImovel = parseFloat(document.getElementById('valorImovelSlider').value) || 250000;
+      state.prazoAnos = parseInt(document.getElementById('prazoSelect').value) || 35;
+      
+      state.cpf1 = document.getElementById('cpf1Input').value.trim();
+      state.renda1 = parseFloat(document.getElementById('renda1Input').value) || 0;
+      state.anoNasc1 = parseInt(document.getElementById('anoNasc1Input').value) || 1996;
+      state.fgts1 = parseFloat(document.getElementById('fgts1Input').value) || 0;
+
+      if (state.comporRenda) {
+        state.cpf2 = document.getElementById('cpf2Input').value.trim();
+        state.renda2 = parseFloat(document.getElementById('renda2Input').value) || 0;
+        state.anoNasc2 = parseInt(document.getElementById('anoNasc2Input').value) || 1998;
+        state.fgts2 = parseFloat(document.getElementById('fgts2Input').value) || 0;
+      } else {
+        state.cpf2 = '';
+        state.renda2 = 0;
+        state.fgts2 = 0;
+      }
+
+      let entradaDigitada = parseFloat(document.getElementById('entradaValorInput').value);
+      if (isNaN(entradaDigitada) || entradaDigitada < 0) {
+        entradaDigitada = 0;
+      }
+      state.valorEntrada = entradaDigitada;
+
+      const pctEntrada = state.valorImovel > 0 ? ((entradaDigitada / state.valorImovel) * 100).toFixed(1) : '0.0';
+      state.percentualEntrada = parseFloat(pctEntrada);
+      document.getElementById('entradaPercentBadge').innerText = `${pctEntrada}% do imóvel`;
+
+      state.tem3AnosFgts = document.getElementById('checkFgts3Anos').checked;
+      document.getElementById('fgts3AnosLabel').innerText = state.tem3AnosFgts ? 'SIM' : 'NÃO';
+      document.getElementById('fgts3AnosLabel').className = state.tem3AnosFgts ? 'text-xs font-semibold text-emerald-400 w-12 text-center' : 'text-xs font-semibold text-slate-500 w-12 text-center';
+
+      state.declaraIrpf = document.getElementById('checkIrpf').checked;
+      document.getElementById('irpfLabel').innerText = state.declaraIrpf ? 'SIM' : 'NÃO';
+      document.getElementById('irpfLabel').className = state.declaraIrpf ? 'text-xs font-semibold text-primary w-12 text-center' : 'text-xs font-semibold text-slate-500 w-12 text-center';
+
+      state.temDependente = document.getElementById('checkDependente').checked;
+      document.getElementById('dependenteLabel').innerText = state.temDependente ? 'SIM' : 'NÃO';
+      document.getElementById('dependenteLabel').className = state.temDependente ? 'text-xs font-semibold text-amber-400 w-12 text-center' : 'text-xs font-semibold text-slate-500 w-12 text-center';
+
+      state.primeiroImovel = document.getElementById('checkPrimeiroImovel').checked;
+      document.getElementById('primeiroImovelLabel').innerText = state.primeiroImovel ? 'SIM' : 'NÃO';
+      document.getElementById('primeiroImovelLabel').className = state.primeiroImovel ? 'text-xs font-semibold text-rose-400 w-12 text-center' : 'text-xs font-semibold text-slate-500 w-12 text-center';
+
+      const checkCasaPaulista = document.getElementById('checkCasaPaulista');
+      state.incluirCasaPaulista = checkCasaPaulista ? checkCasaPaulista.checked : false;
+      if (document.getElementById('casaPaulistaLabel')) {
+        document.getElementById('casaPaulistaLabel').innerText = state.incluirCasaPaulista ? 'SIM' : 'NÃO';
+        document.getElementById('casaPaulistaLabel').className = state.incluirCasaPaulista ? 'text-xs font-semibold text-blue-400 w-12 text-center' : 'text-xs font-semibold text-slate-500 w-12 text-center';
+      }
+
+      document.getElementById('valorImovelBadge').innerText = 'R$ ' + state.valorImovel.toLocaleString('pt-BR');
+
+      // 2. Renda Familiar e FGTS Total
+      const rendaFamiliar = state.renda1 + state.renda2;
+      const fgtsTotal = state.fgts1 + state.fgts2;
+
+      // 3. CONSULTA OFICIAL NA TABELA CAIXA
+      const dadosCaixa = consultarTabelaCaixa(rendaFamiliar, state.tem3AnosFgts, state.temDependente);
+
+      const taxaJuros = dadosCaixa.taxa;
+      const finComRedutor = dadosCaixa.finComRedutor;
+      const finSemRedutor = dadosCaixa.finSemRedutor;
+      const finAprovadoTabela = dadosCaixa.financiamento;
+      const parcelaMorandoTabela = dadosCaixa.parcela;
+      let subsidioFederal = dadosCaixa.subsidio;
+
+      // 4. Cheque Casa Paulista (R$ 16.000 se renda até R$ 4.863)
+      let chequeCasaPaulista = 0;
+      const boxCasaPaulistaToggle = document.getElementById('boxCasaPaulistaToggle');
+      const rowCasaPaulista = document.getElementById('rowCasaPaulista');
+
+      if (rendaFamiliar <= 4863) {
+        boxCasaPaulistaToggle.classList.remove('hidden');
+        if (state.incluirCasaPaulista) {
+          chequeCasaPaulista = 16000;
+          rowCasaPaulista.classList.remove('hidden');
+          document.getElementById('resCasaPaulista').innerText = '+ R$ 16.000';
+        } else {
+          rowCasaPaulista.classList.add('hidden');
+        }
+      } else {
+        boxCasaPaulistaToggle.classList.add('hidden');
+        rowCasaPaulista.classList.add('hidden');
+      }
+
+      // Teto bancário da Caixa (máximo 80% do valor do imóvel, ou 90% em Faixa 1)
+      const tetoFinanciavelPct = (dadosCaixa.faixa === 'Faixa 1') ? 0.90 : 0.80;
+      const tetoMaximoCaixa = Math.round(state.valorImovel * tetoFinanciavelPct);
+      const finEfetivo = Math.min(finAprovadoTabela, tetoMaximoCaixa);
+
+      // 5. Total de Recursos Somados (Poder de Compra)
+      const totalEntradaInformada = entradaDigitada;
+      const entradaDinheiroFinal = Math.max(0, totalEntradaInformada - fgtsTotal);
+      const totalRecursosSomados = finEfetivo + subsidioFederal + chequeCasaPaulista + totalEntradaInformada;
+
+      // 6. O CÁLCULO CENTRAL: DIFERENÇA RESTANTE PARA O VALOR TOTAL DO IMÓVEL
+      const diferencaRestante = Math.round(state.valorImovel - totalRecursosSomados);
+
+      // 7. Economia de Cartório (1º Imóvel)
+      let economiaCartorio = 0;
+      if (state.primeiroImovel) {
+        economiaCartorio = Math.round(state.valorImovel * 0.006);
+      }
+
+      // 8. Atualização Visual no DOM
+      document.getElementById('badgePrograma').innerText = `${dadosCaixa.faixa} (${dadosCaixa.cat})`;
+      document.getElementById('taxaJurosDisplay').innerText = taxaJuros.toFixed(2) + '% a.a.';
+
+      document.getElementById('resRendaTotal').innerText = 'R$ ' + rendaFamiliar.toLocaleString('pt-BR') + '/mês';
+      document.getElementById('resParcelaMorando').innerText = 'R$ ' + parcelaMorandoTabela.toLocaleString('pt-BR') + '/mês';
+
+      document.getElementById('badgeColunaTabela').innerText = state.tem3AnosFgts ? '420 meses com redutor' : '420 meses sem redutor';
+      document.getElementById('resFinanciamentoAprovado').innerText = 'R$ ' + finEfetivo.toLocaleString('pt-BR');
+      document.getElementById('resParcelaExibida').innerText = 'R$ ' + parcelaMorandoTabela.toLocaleString('pt-BR') + '/mês';
+
+      document.getElementById('subFinComRedutor').innerText = 'R$ ' + finComRedutor.toLocaleString('pt-BR');
+      document.getElementById('subFinSemRedutor').innerText = 'R$ ' + finSemRedutor.toLocaleString('pt-BR');
+
+      document.getElementById('rowFinValor').innerText = '+ R$ ' + finEfetivo.toLocaleString('pt-BR');
+
+      // Subsídio
+      const rowSubsidio = document.getElementById('rowSubsidio');
+      if (subsidioFederal > 0) {
+        rowSubsidio.classList.remove('hidden');
+        document.getElementById('resSubsidio').innerText = '+ R$ ' + subsidioFederal.toLocaleString('pt-BR');
+      } else {
+        rowSubsidio.classList.add('hidden');
+      }
+
+      document.getElementById('resEntradaInformada').innerText = '+ R$ ' + totalEntradaInformada.toLocaleString('pt-BR');
+
+      // FGTS
+      const rowFgts = document.getElementById('rowFgts');
+      if (fgtsTotal > 0) {
+        rowFgts.classList.remove('hidden');
+        document.getElementById('resFgts').innerText = '+ R$ ' + fgtsTotal.toLocaleString('pt-BR');
+      } else {
+        rowFgts.classList.add('hidden');
+      }
+
+      document.getElementById('resTotalRecursos').innerText = '= R$ ' + totalRecursosSomados.toLocaleString('pt-BR');
+
+      // 9. ATUALIZAÇÃO DO CAMPO PRINCIPAL DE DIFERENÇA
+      document.getElementById('resCustoImovelComparativo').innerText = 'R$ ' + state.valorImovel.toLocaleString('pt-BR');
+
+      const boxDif = document.getElementById('boxDiferencaRestante');
+      const badgeDif = document.getElementById('badgeDiferencaStatus');
+      const valDifEl = document.getElementById('resValorDiferenca');
+      const pctDifEl = document.getElementById('resPercentualDiferenca');
+      const msgDifEl = document.getElementById('msgDiferencaExplicativa');
+      const boxDicas = document.getElementById('boxDicasDiferenca');
+
+      if (diferencaRestante > 0) {
+        boxDif.className = 'p-5 rounded-2xl border transition-all amber-glow bg-gradient-to-br from-amber-500/10 via-slate-900/90 to-slate-950 border-amber-500/40 space-y-3';
+        badgeDif.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-amber-500/20 text-amber-300 border border-amber-500/30';
+        badgeDif.innerHTML = '<i data-lucide="alert-triangle" class="w-3.5 h-3.5"></i> Saldo Restante a Cobrir';
+        
+        valDifEl.className = 'text-3xl sm:text-4xl font-extrabold font-mono text-amber-300 tracking-tight';
+        valDifEl.innerText = 'R$ ' + diferencaRestante.toLocaleString('pt-BR');
+        
+        const pctDif = ((diferencaRestante / state.valorImovel) * 100).toFixed(1);
+        pctDifEl.className = 'text-xs font-mono font-semibold text-amber-400/80';
+        pctDifEl.innerText = `(${pctDif}% do imóvel)`;
+
+        const colTexto = state.tem3AnosFgts ? '420m c/ redutor' : '420m s/ redutor';
+        const casaPaulistaTexto = chequeCasaPaulista > 0 ? ` + R$ 16.000 (Casa Paulista)` : '';
+        msgDifEl.innerHTML = `Pela Tabela Oficial Caixa, a renda de <strong class="text-white">R$ ${rendaFamiliar.toLocaleString('pt-BR')}</strong> aprova <strong class="text-white">R$ ${finEfetivo.toLocaleString('pt-BR')}</strong> (${colTexto}), que somados ao subsídio de <strong class="text-white">R$ ${subsidioFederal.toLocaleString('pt-BR')}</strong>${casaPaulistaTexto} e sua entrada de <strong class="text-white">R$ ${totalEntradaInformada.toLocaleString('pt-BR')}</strong>, totalizam <strong class="text-white">R$ ${totalRecursosSomados.toLocaleString('pt-BR')}</strong>. Faltam <strong class="text-amber-300">R$ ${diferencaRestante.toLocaleString('pt-BR')}</strong> para o custo total de R$ ${state.valorImovel.toLocaleString('pt-BR')}.`;
+
+        boxDicas.classList.remove('hidden');
+        const parc36 = Math.round(diferencaRestante / 36);
+        document.getElementById('msgParcelamentoConstrutora').innerText = `Este saldo de R$ ${diferencaRestante.toLocaleString('pt-BR')} pode ser parcelado em até 36x de ~R$ ${parc36.toLocaleString('pt-BR')} direto com a construtora durante o período de obras sem juros bancários.`;
+
+      } else {
+        const sobra = Math.abs(diferencaRestante);
+        boxDif.className = 'p-5 rounded-2xl border transition-all emerald-glow bg-gradient-to-br from-emerald-500/10 via-slate-900/90 to-slate-950 border-emerald-500/40 space-y-3';
+        badgeDif.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
+        badgeDif.innerHTML = '<i data-lucide="shield-check" class="w-3.5 h-3.5"></i> 100% Coberto & Viável';
+        
+        valDifEl.className = 'text-3xl sm:text-4xl font-extrabold font-mono text-emerald-400 tracking-tight';
+        valDifEl.innerText = 'R$ 0 (100% Coberto)';
+
+        pctDifEl.className = 'text-xs font-mono font-semibold text-emerald-300';
+        pctDifEl.innerText = sobra > 0 ? `(Superávit de R$ ${sobra.toLocaleString('pt-BR')})` : '(Meta atingida)';
+
+        msgDifEl.innerHTML = `Excelente! O financiamento aprovado na Tabela Caixa (<strong class="text-white">R$ ${finEfetivo.toLocaleString('pt-BR')}</strong>) + subsídio (<strong class="text-white">R$ ${subsidioFederal.toLocaleString('pt-BR')}</strong>) + entrada (<strong class="text-white">R$ ${totalEntradaInformada.toLocaleString('pt-BR')}</strong>) somam <strong class="text-emerald-300">R$ ${totalRecursosSomados.toLocaleString('pt-BR')}</strong>, cobrindo integralmente o imóvel de <strong class="text-white">R$ ${state.valorImovel.toLocaleString('pt-BR')}</strong>!`;
+
+        boxDicas.classList.add('hidden');
+      }
+
+      // Cartório
+      const boxCartorio = document.getElementById('boxEconomiaCartorio');
+      if (state.primeiroImovel && economiaCartorio > 0) {
+        boxCartorio.classList.remove('hidden');
+        document.getElementById('resEconomiaCartorio').innerText = 'Economia de R$ ' + economiaCartorio.toLocaleString('pt-BR');
+      } else {
+        boxCartorio.classList.add('hidden');
+      }
+
+      // Normativas Oficiais Exibidas Dinamicamente
+      const alertasUl = document.getElementById('listaAlertas');
+      alertasUl.innerHTML = '';
+      const dicas = [];
+
+      if (dadosCaixa.faixa === 'Faixa 1') {
+        dicas.push('Faixa 1 PMCMV (renda até R$ 3.200): menores taxas do mercado (4.25% a 4.50% a.a.) e maior cota de subsídio federal.');
+        dicas.push('FGTS Futuro: elegível para compor de 20% a 29% da parcela Caixa e atingir a capacidade máxima.');
+      }
+      if (state.tem3AnosFgts) {
+        dicas.push('Critério 2 Ativo: coluna "420 meses com redutor" aplicada com benefício nos juros e no valor financiado.');
+      } else {
+        dicas.push('Sem 3 anos sob FGTS: calculando pela coluna "420 meses sem redutor".');
+      }
+      if (state.temDependente && subsidioFederal > 0) {
+        dicas.push('Dependente menor ativou a cota máxima de subsídio da tabela Caixa (até R$ 55.000).');
+      }
+      if (rendaFamiliar <= 4863) {
+        dicas.push('Renda até R$ 4.863: elegível ao Cheque Casa Paulista de R$ 16.000 em empreendimentos credenciados em SP.');
+      }
+      if (state.valorImovel <= 245527.77) {
+        dicas.push('Imóvel com valor até R$ 245.527,77 possui isenção total de ITBI na cidade de São Paulo.');
+      }
+      if (state.primeiroImovel) {
+        dicas.push('Primeiro Imóvel: 50% de desconto legal nos emolumentos de cartório (Lei 6.015/73 art. 290).');
+      }
+
+      dicas.forEach(d => {
+        const li = document.createElement('li');
+        li.innerText = d;
+        alertasUl.appendChild(li);
+      });
+
+      // Snapshot para o WhatsApp
+      state.ultimoResultado = {
+        faixa: dadosCaixa.faixa,
+        cat: dadosCaixa.cat,
+        taxaJuros,
+        coluna: state.tem3AnosFgts ? '420 meses com redutor' : '420 meses sem redutor',
+        finEfetivo,
+        finComRedutor,
+        finSemRedutor,
+        parcelaMorando: parcelaMorandoTabela,
+        subsidioFederal,
+        chequeCasaPaulista,
+        totalEntradaInformada,
+        entradaDinheiroFinal,
+        fgtsTotal,
+        rendaFamiliar,
+        totalRecursosSomados,
+        diferencaRestante,
+        pctEntrada,
+      };
+
+      lucide.createIcons();
+    }
+
+    // DISPARO WHATSAPP COM OS DADOS DA TABELA CAIXA 2026
+    function enviarSimulacaoWhatsApp() {
+      const res = state.ultimoResultado;
+      if (!res) return;
+
+      const difTexto = res.diferencaRestante > 0 
+        ? `⚠️ *Diferença Restante a Cobrir:* R$ ${res.diferencaRestante.toLocaleString('pt-BR')}%0A` +
+          `_(Parcelamento direto com a construtora durante a obra: ~R$ ${Math.round(res.diferencaRestante/36).toLocaleString('pt-BR')}/mês)_%0A`
+        : `✅ *Status:* 100% Coberto e Viável pela Tabela Caixa!%0A`;
+
+      const casaPaulistaMsg = res.chequeCasaPaulista > 0 ? `🏛️ *Cheque Casa Paulista:* R$ ${res.chequeCasaPaulista.toLocaleString('pt-BR')}%0A` : '';
+
+      const texto = `🧮 *Simulação Habitacional Caixa (Tabela Oficial Abril/2026) - ADJ'S Imóveis* 🏢%0A%0A` +
+        `📍 *Valor do Imóvel Pretendido:* R$ ${state.valorImovel.toLocaleString('pt-BR')}%0A` +
+        `💼 *Renda Bruta Familiar:* R$ ${res.rendaFamiliar.toLocaleString('pt-BR')}/mês%0A` +
+        `💳 *Parcela Morando (30%):* R$ ${res.parcelaMorando.toLocaleString('pt-BR')}/mês%0A` +
+        `%0A` +
+        `📊 *RECURSOS OFICIAIS DA TABELA CAIXA:*%0A` +
+        `🏦 *Financiamento Aprovado (${res.coluna}):* R$ ${res.finEfetivo.toLocaleString('pt-BR')}%0A` +
+        `${res.subsidioFederal > 0 ? `🎁 *Subsídio Federal MCMV:* R$ ${res.subsidioFederal.toLocaleString('pt-BR')}%0A` : ''}` +
+        casaPaulistaMsg +
+        `💵 *Entrada Informada:* R$ ${res.totalEntradaInformada.toLocaleString('pt-BR')} ${res.fgtsTotal > 0 ? `(com R$ ${res.fgtsTotal.toLocaleString('pt-BR')} de FGTS)` : ''}%0A` +
+        `🟰 *Total de Recursos Somados:* R$ ${res.totalRecursosSomados.toLocaleString('pt-BR')}%0A` +
+        `%0A` +
+        `⚖️ *ANÁLISE DE DIFERENÇA:*%0A` +
+        difTexto +
+        `%0A` +
+        `🏷️ *Taxa Nominal Oficial:* ${res.taxaJuros.toFixed(2)}% a.a. [${res.faixa} - ${res.cat}]%0A` +
+        `📋 *CRITÉRIOS DETERMINANTES:*%0A` +
+        `• CPF: ${state.cpf1 || 'Não informado'}%0A` +
+        (state.comporRenda && state.cpf2 ? `• CPF 2º Titular: ${state.cpf2}%0A` : '') +
+        `• 3+ Anos de Registro (FGTS): ${state.tem3AnosFgts ? 'Sim (Coluna Com Redutor)' : 'Não'}%0A` +
+        `• Vínculo: ${state.ocupacao.toUpperCase()}%0A` +
+        `• Dependente Menor: ${state.temDependente ? 'Sim (Subsídio C/Dep)' : 'Não'}%0A` +
+        `• Primeiro Imóvel: ${state.primeiroImovel ? 'Sim (50% Cartório)' : 'Não'}%0A` +
+        `%0A` +
+        `_Olá! Realizei esta simulação baseada na nova Tabela Caixa 2026 no site da ADJ'S Imóveis e gostaria de iniciar minha análise documental._`;
+
+      const url = `https://wa.me/5511995137769?text=${texto}`;
+      window.open(url, '_blank');
+    }
+
+    // COPIAR RESUMO
+    function copiarResumo() {
+      const res = state.ultimoResultado;
+      if (!res) return;
+
+      const difTexto = res.diferencaRestante > 0 
+        ? `Diferença Restante para o Imóvel: R$ ${res.diferencaRestante.toLocaleString('pt-BR')}`
+        : `Status: 100% Coberto pela Tabela Caixa e Recursos Próprios`;
+
+      const texto = `Simulação Habitacional Caixa (Tabela Abril/2026) - ADJ'S Imóveis\n` +
+        `Valor do Imóvel: R$ ${state.valorImovel.toLocaleString('pt-BR')}\n` +
+        `Renda Familiar: R$ ${res.rendaFamiliar.toLocaleString('pt-BR')}/mês (Parcela Morando 30%: R$ ${res.parcelaMorando.toLocaleString('pt-BR')})\n` +
+        `Financiamento Aprovado Caixa (${res.coluna}): R$ ${res.finEfetivo.toLocaleString('pt-BR')}\n` +
+        `Subsídio Federal MCMV: R$ ${res.subsidioFederal.toLocaleString('pt-BR')}\n` +
+        (res.chequeCasaPaulista > 0 ? `Cheque Casa Paulista: R$ ${res.chequeCasaPaulista.toLocaleString('pt-BR')}\n` : '') +
+        `Entrada Informada: R$ ${res.totalEntradaInformada.toLocaleString('pt-BR')}\n` +
+        `Total de Recursos Somados: R$ ${res.totalRecursosSomados.toLocaleString('pt-BR')}\n` +
+        `----------------------------------------\n` +
+        `${difTexto}\n` +
+        `Taxa Oficial: ${res.taxaJuros.toFixed(2)}% a.a. (${res.faixa}) | 420 Meses\n` +
+        `Atendimento ADJ'S: WhatsApp (11) 99513-7769 • galdinojc.jc@gmail.com`;
+
+      navigator.clipboard.writeText(texto).then(() => {
+        alert('Resumo da análise oficial Caixa 2026 copiado com sucesso!');
+      });
+    }
+
+    // Inicialização ao carregar
+    window.addEventListener('DOMContentLoaded', () => {
+      carregarParametrosUrl();
+      document.getElementById('valorImovelSlider').addEventListener('input', calcular);
+      document.getElementById('entradaValorInput').addEventListener('input', calcular);
+      document.getElementById('prazoSelect').addEventListener('change', calcular);
+      document.getElementById('renda1Input').addEventListener('input', calcular);
+      document.getElementById('anoNasc1Input').addEventListener('input', calcular);
+      document.getElementById('fgts1Input').addEventListener('input', calcular);
+      document.getElementById('renda2Input').addEventListener('input', calcular);
+      document.getElementById('anoNasc2Input').addEventListener('input', calcular);
+      document.getElementById('fgts2Input').addEventListener('input', calcular);
+
+      calcular();
+    });
+  </script>
+</body>
+</html>
