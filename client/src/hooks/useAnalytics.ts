@@ -65,11 +65,7 @@ export function useAnalytics() {
     }
     setTrafficData(generatedTraffic);
 
-    // 2. Real Registered Users Count (4 Real Users)
-    // 1. tomasdifebbo.tdf@gmail.com
-    // 2. uesle_1992@hotmail.com
-    // 3. testuser123@gmail.com
-    // 4. Galdinojc.jc@gmail.com
+    // 2. Real Registered Users Count
     const realUsersCount = 4;
     setTotalUsersCount(realUsersCount);
 
