@@ -323,13 +323,13 @@ export function calcularSimulacaoCaixa(input: SimulacaoInput): ResultadoSimulaca
 
   if (diferencaRestante > 0) {
     alertasDicas.push(
-      Diferenca restante de R$  para atingir o valor do imovel: pode ser parcelada em ate 36x de ~R$  com a construtora.
+      `Diferença restante de R$ ${diferencaRestante.toLocaleString('pt-BR')} para atingir o valor do imóvel: pode ser parcelada em até 36x de ~R$ ${parcelamentoConstrutoraEstimado36x.toLocaleString('pt-BR')} com a construtora.`
     );
   }
 
   return {
     enquadramento: dadosCaixa.faixa,
-    nomePrograma: ${dadosCaixa.faixa} (),
+    nomePrograma: `${dadosCaixa.faixa} (${dadosCaixa.cat})`,
     rendaFamiliarTotal: rendaFamiliar,
     parcelaMaximaPermitida: dadosCaixa.parcela,
     saldoFgtsTotal,
