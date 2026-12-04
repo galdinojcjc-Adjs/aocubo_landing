@@ -301,7 +301,7 @@ function normalizeProperty(raw: any, aggregatedMax?: number, filterBedrooms?: nu
   let status: "Pronto" | "Em obras" | "Breve lançamento" = "Em obras";
   if (statusRaw === "READY" || statusRaw === "ready" || statusRaw === "COMPLETE") status = "Pronto";
   else if (statusRaw === "UNDER_CONSTRUCTION") status = "Em obras";
-  else if (statusRaw === "NEW_DEVELOPMENT") status = "Breve lançamento";
+  else if (statusRaw === "NEW_DEVELOPMENT" || statusRaw === "COMING_SOON") status = "Breve lançamento";
 
   // Characteristics
   const characteristics = Array.isArray(raw.characteristics)
@@ -401,14 +401,14 @@ propertiesRouter.get("/", async (req, res) => {
     }
 
     if (req.query.status) {
-      let statusCode = "";
-      if (req.query.status === "Em obras") statusCode = "UNDER_CONSTRUCTION";
-      else if (req.query.status === "Breve lançamento") statusCode = "NEW_DEVELOPMENT";
-
-      if (req.query.status === "Pronto") {
-        params["search[property.constructionStatus][value]"] = "COMPLETE,READY";
-        params["search[property.constructionStatus][type]"] = "IN";
-      } else if (statusCode) {
+      const statusMap: Record<string, string> = {
+        "Pronto": "COMPLETE",
+        "Pronto para Morar": "COMPLETE",
+        "Em obras": "UNDER_CONSTRUCTION",
+        "Breve lançamento": "NEW_DEVELOPMENT",
+      };
+      const statusCode = statusMap[String(req.query.status)];
+      if (statusCode) {
         params["search[property.constructionStatus][value]"] = statusCode;
         params["search[property.constructionStatus][type]"] = "EQUAL";
       }
