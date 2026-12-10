@@ -16,7 +16,7 @@ export interface Proponente {
   dataNascimento: string;
   saldoFgts: number;
   tempoFgts3Anos: boolean;
-  tipoOcupacao: 'clt' | 'autonomo' | 'servidor' | 'empresario';
+  tipoOcupacao: 'clt' | 'autonomo' | 'servidor' | 'empresario' | '';
   declaraIr: boolean;
 }
 
@@ -32,7 +32,7 @@ export interface SimulacaoInput {
   proponente1: Proponente;
   proponente2?: Proponente;
   tem3AnosFgts: boolean;
-  tipoOcupacaoPrincipal: 'clt' | 'autonomo' | 'servidor' | 'empresario';
+  tipoOcupacaoPrincipal: 'clt' | 'autonomo' | 'servidor' | 'empresario' | '';
   declaraIrpf: boolean;
   temDependenteMenor: boolean;
   primeiroImovel: boolean;
@@ -125,10 +125,57 @@ export const TABELA_CAIXA_2026: TabelaCaixaItem[] = [
 ];
 
 export function consultarTabelaCaixa(renda: number, temRedutor: boolean, temDependente: boolean) {
-  if (renda <= TABELA_CAIXA_2026[0].renda) {
-    const r = TABELA_CAIXA_2026[0];
+  if (renda <= 0) {
     return {
-      taxa: r.taxa,
+      taxa: 0,
+      taxaComRedutor: 0,
+      taxaSemRedutor: 0,
+      redutorDisponivel: false,
+      financiamento: 0,
+      finComRedutor: 0,
+      finSemRedutor: 0,
+      parcela: 0,
+      subsidio: 0,
+      faixa: 'Aguardando Renda',
+      cat: '-'
+    };
+  }
+
+  const calcTaxas = (taxaBase: number, faixa: string) => {
+    const redutorDisponivel = faixa === 'Faixa 1' || faixa === 'Faixa 2' || faixa === 'Faixa 3';
+    const taxaComRedutor = taxaBase;
+    const taxaSemRedutor = redutorDisponivel ? Number((taxaBase + 0.50).toFixed(2)) : taxaBase;
+    return {
+      redutorDisponivel,
+      taxaComRedutor,
+      taxaSemRedutor,
+      taxa: temRedutor ? taxaComRedutor : taxaSemRedutor,
+    };
+  };
+
+  if (renda < TABELA_CAIXA_2026[0].renda) {
+    const r = TABELA_CAIXA_2026[0];
+    const ratio = renda / r.renda;
+    const finCom = Math.round(r.comRedutor * ratio);
+    const finSem = Math.round(r.semRedutor * ratio);
+    const taxas = calcTaxas(r.taxa, r.faixa);
+    return {
+      ...taxas,
+      financiamento: temRedutor ? finCom : finSem,
+      finComRedutor: finCom,
+      finSemRedutor: finSem,
+      parcela: Math.round(renda * 0.30),
+      subsidio: temDependente ? r.subComDep : r.subSemDep,
+      faixa: r.faixa,
+      cat: r.cat
+    };
+  }
+
+  if (renda === TABELA_CAIXA_2026[0].renda) {
+    const r = TABELA_CAIXA_2026[0];
+    const taxas = calcTaxas(r.taxa, r.faixa);
+    return {
+      ...taxas,
       financiamento: temRedutor ? r.comRedutor : r.semRedutor,
       finComRedutor: r.comRedutor,
       finSemRedutor: r.semRedutor,
@@ -144,8 +191,9 @@ export function consultarTabelaCaixa(renda: number, temRedutor: boolean, temDepe
     const factor = renda / last.renda;
     const finCom = Math.round(last.comRedutor * factor);
     const finSem = Math.round(last.semRedutor * factor);
+    const taxas = calcTaxas(last.taxa, last.faixa);
     return {
-      taxa: last.taxa,
+      ...taxas,
       financiamento: temRedutor ? finCom : finSem,
       finComRedutor: finCom,
       finSemRedutor: finSem,
@@ -161,28 +209,31 @@ export function consultarTabelaCaixa(renda: number, temRedutor: boolean, temDepe
     const r2 = TABELA_CAIXA_2026[i + 1];
     if (r1.renda <= renda && renda <= r2.renda) {
       const t = r2.renda > r1.renda ? (renda - r1.renda) / (r2.renda - r1.renda) : 0;
-      const taxa = t < 0.5 ? r1.taxa : r2.taxa;
+      const refRow = t < 0.5 ? r1 : r2;
+      const taxaBase = refRow.taxa;
       const finCom = Math.round(r1.comRedutor + t * (r2.comRedutor - r1.comRedutor));
       const finSem = Math.round(r1.semRedutor + t * (r2.semRedutor - r1.semRedutor));
       const subCom = Math.round(r1.subComDep + t * (r2.subComDep - r1.subComDep));
       const subSem = Math.round(r1.subSemDep + t * (r2.subSemDep - r1.subSemDep));
       const parc = Math.round(r1.parcela + t * (r2.parcela - r1.parcela));
+      const taxas = calcTaxas(taxaBase, refRow.faixa);
 
       return {
-        taxa,
+        ...taxas,
         financiamento: temRedutor ? finCom : finSem,
         finComRedutor: finCom,
         finSemRedutor: finSem,
         parcela: parc,
         subsidio: temDependente ? subCom : subSem,
-        faixa: r1.faixa,
-        cat: r1.cat
+        faixa: refRow.faixa,
+        cat: refRow.cat
       };
     }
   }
 
+  const fallbackTaxas = calcTaxas(7.66, 'Faixa 3');
   return {
-    taxa: 7.66,
+    ...fallbackTaxas,
     financiamento: 220000,
     finComRedutor: 220000,
     finSemRedutor: 220000,
@@ -211,6 +262,9 @@ export interface ResultadoSimulacao {
   
   taxaJurosNominalAnual: number;
   taxaJurosEfetivaAnual: number;
+  taxaComRedutor: number;
+  taxaSemRedutor: number;
+  redutorDisponivelNaFaixa: boolean;
   descontoJurosFgtsAplicado: boolean;
   
   // Financiamento Aprovado pela Renda (Tabela Caixa)
@@ -272,17 +326,17 @@ export function calcularSimulacaoCaixa(input: SimulacaoInput): ResultadoSimulaca
   // 2. Consulta Tabela Oficial Caixa 2026
   const dadosCaixa = consultarTabelaCaixa(rendaFamiliar, tem3AnosFgts, input.temDependenteMenor);
 
-  // Cheque Casa Paulista (R$ 16.000 se renda <= R$ 4.863 em SP)
+  // Cheque Casa Paulista (R$ 16.000 se renda > 0 e <= R$ 4.863 em SP)
   let chequeCasaPaulista = 0;
-  if (rendaFamiliar <= 4863 && input.incluirCasaPaulista) {
+  if (rendaFamiliar > 0 && rendaFamiliar <= 4863 && input.incluirCasaPaulista) {
     chequeCasaPaulista = 16000;
     alertasDicas.push('Cheque Casa Paulista de R$ 16.000 aplicado para abatimento da entrada.');
   }
 
-  // Teto bancario Caixa (90% para Faixa 1, 80% demais)
+  // Teto bancario Caixa (90% para Faixa 1, 80% demais) quando houver valor de imóvel informado
   const tetoFinPct = (dadosCaixa.faixa === 'Faixa 1') ? 0.90 : 0.80;
-  const tetoMaximoCaixa = Math.round(input.valorImovel * tetoFinPct);
-  const finEfetivo = Math.min(dadosCaixa.financiamento, tetoMaximoCaixa);
+  const tetoMaximoCaixa = input.valorImovel > 0 ? Math.round(input.valorImovel * tetoFinPct) : dadosCaixa.financiamento;
+  const finEfetivo = input.valorImovel > 0 ? Math.min(dadosCaixa.financiamento, tetoMaximoCaixa) : dadosCaixa.financiamento;
 
   // 3. Entrada Informada
   let valorEntradaInformada = 0;
@@ -290,8 +344,6 @@ export function calcularSimulacaoCaixa(input: SimulacaoInput): ResultadoSimulaca
     valorEntradaInformada = Math.max(0, input.valorEntradaDesejada);
   } else if (input.percentualEntradaDesejada !== undefined) {
     valorEntradaInformada = Math.round((input.valorImovel * input.percentualEntradaDesejada) / 100);
-  } else {
-    valorEntradaInformada = Math.round(input.valorImovel * 0.10);
   }
 
   const percentualEntradaEfetivo = input.valorImovel > 0 ? Number(((valorEntradaInformada / input.valorImovel) * 100).toFixed(1)) : 0;
@@ -301,35 +353,39 @@ export function calcularSimulacaoCaixa(input: SimulacaoInput): ResultadoSimulaca
   const totalRecursosSomados = finEfetivo + dadosCaixa.subsidio + chequeCasaPaulista + valorEntradaInformada;
 
   // 5. Diferenca Restante
-  const diferencaRestante = Math.round(input.valorImovel - totalRecursosSomados);
+  const diferencaRestante = input.valorImovel > 0 ? Math.round(input.valorImovel - totalRecursosSomados) : 0;
   const statusDiferenca = diferencaRestante > 0 ? 'FALTA_RECURSO' : 'COBERTO_100';
   const percentualDiferenca = input.valorImovel > 0 ? Number(((Math.abs(diferencaRestante) / input.valorImovel) * 100).toFixed(1)) : 0;
   const parcelamentoConstrutoraEstimado36x = diferencaRestante > 0 ? Math.round(diferencaRestante / 36) : 0;
 
   // 6. Beneficio Primeiro Imovel (Cartorio)
   let economiaPrimeiroImovelCartorio = 0;
-  if (input.primeiroImovel) {
+  if (input.primeiroImovel && input.valorImovel > 0) {
     economiaPrimeiroImovelCartorio = Math.round(input.valorImovel * 0.006);
-    alertasDicas.push('Direito legal a 50% de desconto nos emolumentos de cartorio (Lei 6.015/73 art. 290).');
+    alertasDicas.push('Direito legal a 50% de desconto nos emolumentos de cartório (Lei 6.015/73 art. 290).');
   }
 
-  if (tem3AnosFgts) {
-    alertasDicas.push('Criterio Cotista FGTS Ativo: coluna 420 meses com redutor aplicada.');
+  if (rendaFamiliar > 0 && tem3AnosFgts && dadosCaixa.redutorDisponivel) {
+    alertasDicas.push('Critério Cotista FGTS Ativo: redutor de 0,50% a.a. nos juros e coluna 420 meses com redutor aplicada.');
+  } else if (rendaFamiliar > 0 && !tem3AnosFgts && dadosCaixa.redutorDisponivel) {
+    alertasDicas.push('Sem 3 anos de FGTS: coluna 420 meses sem redutor (+0,50% a.a. na taxa nominal).');
   }
 
   if (input.temDependenteMenor && dadosCaixa.subsidio > 0) {
-    alertasDicas.push('Dependente menor ativou a cota maxima de subsidio Caixa (ate R$ 55.000).');
+    alertasDicas.push('Dependente menor ativou a cota máxima de subsídio Caixa (até R$ 55.000).');
   }
 
-  if (diferencaRestante > 0) {
+  if (diferencaRestante > 0 && rendaFamiliar > 0) {
     alertasDicas.push(
       `Diferença restante de R$ ${diferencaRestante.toLocaleString('pt-BR')} para atingir o valor do imóvel: pode ser parcelada em até 36x de ~R$ ${parcelamentoConstrutoraEstimado36x.toLocaleString('pt-BR')} com a construtora.`
     );
   }
 
+  const prazoMeses = (input.prazoAnos || 35) * 12;
+
   return {
     enquadramento: dadosCaixa.faixa,
-    nomePrograma: `${dadosCaixa.faixa} (${dadosCaixa.cat})`,
+    nomePrograma: rendaFamiliar > 0 ? `${dadosCaixa.faixa} (${dadosCaixa.cat})` : 'Informe a renda para simular',
     rendaFamiliarTotal: rendaFamiliar,
     parcelaMaximaPermitida: dadosCaixa.parcela,
     saldoFgtsTotal,
@@ -339,11 +395,14 @@ export function calcularSimulacaoCaixa(input: SimulacaoInput): ResultadoSimulaca
     valorEntradaInformada,
     valorEntradaEmDinheiro,
     percentualEntradaEfetivo,
-    prazoMeses: 420,
-    prazoAnosEfetivo: 35,
+    prazoMeses,
+    prazoAnosEfetivo: input.prazoAnos || 35,
     taxaJurosNominalAnual: dadosCaixa.taxa,
     taxaJurosEfetivaAnual: dadosCaixa.taxa,
-    descontoJurosFgtsAplicado: tem3AnosFgts,
+    taxaComRedutor: dadosCaixa.taxaComRedutor,
+    taxaSemRedutor: dadosCaixa.taxaSemRedutor,
+    redutorDisponivelNaFaixa: dadosCaixa.redutorDisponivel,
+    descontoJurosFgtsAplicado: tem3AnosFgts && dadosCaixa.redutorDisponivel,
     financiamentoAprovadoSac: finEfetivo,
     financiamentoAprovadoPrice: finEfetivo,
     financiamentoEfetivoEscolhido: finEfetivo,
@@ -357,9 +416,9 @@ export function calcularSimulacaoCaixa(input: SimulacaoInput): ResultadoSimulaca
     statusDiferenca,
     percentualDiferenca,
     parcelamentoConstrutoraEstimado36x,
-    rendaMinimaNecessaria: Math.round(dadosCaixa.parcela / 0.30),
-    comprometimentoRendaPercentual: rendaFamiliar > 0 ? Number(((dadosCaixa.parcela / rendaFamiliar) * 100).toFixed(1)) : 30,
-    aprovacaoEstimada: diferencaRestante > 0 ? 'ATENCAO' : 'APROVADO',
+    rendaMinimaNecessaria: dadosCaixa.parcela > 0 ? Math.round(dadosCaixa.parcela / 0.30) : 0,
+    comprometimentoRendaPercentual: rendaFamiliar > 0 ? Number(((dadosCaixa.parcela / rendaFamiliar) * 100).toFixed(1)) : 0,
+    aprovacaoEstimada: rendaFamiliar <= 0 ? 'REQUER_AJUSTE' : (diferencaRestante > 0 ? 'ATENCAO' : 'APROVADO'),
     economiaPrimeiroImovelCartorio,
     alertasDicas
   };

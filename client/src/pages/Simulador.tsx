@@ -2,49 +2,72 @@ import React, { useState, useEffect, useMemo } from 'react';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import { 
-  Calculator, Home, User, Users, CheckCircle2, ShieldCheck, 
-  AlertTriangle, Phone, Copy, MessageCircle, FileText, ArrowRight,
-  TrendingDown, DollarSign, Wallet, Gift, Percent, Calendar, Award,
+  User, Users, CheckCircle2, ShieldCheck, 
+  AlertTriangle, Copy, MessageCircle, FileText,
+  DollarSign, Wallet, Gift, Award,
   Landmark, Building
 } from 'lucide-react';
 import { calcularSimulacaoCaixa, SimulacaoInput, ResultadoSimulacao } from '@/utils/caixaCalculator';
 import { toast } from 'sonner';
 
-export default function Simulador() {
-  // 1. Estado dos Parâmetros do Imóvel
-  const [valorImovel, setValorImovel] = useState<number>(250000);
-  const [valorEntrada, setValorEntrada] = useState<number>(25000);
-  const [prazoAnos, setPrazoAnos] = useState<number>(35);
+const sanitizeNumericInput = (raw: string): string => {
+  const cleaned = raw.replace(/[^\d.,]/g, '').replace(',', '.');
+  if (cleaned === '') return '';
+  if (/^0\d+/.test(cleaned)) {
+    return cleaned.replace(/^0+/, '') || '0';
+  }
+  return cleaned;
+};
 
-  // 2. Os Critérios Oficiais da Caixa
-  const [comporRenda, setComporRenda] = useState<boolean>(false);
+const toNumber = (str: string): number => {
+  const parsed = parseFloat(str);
+  return isNaN(parsed) || parsed < 0 ? 0 : parsed;
+};
+
+export default function Simulador() {
+  // 1. Parâmetros do Imóvel (iniciam zerados/vazios)
+  const [valorImovelStr, setValorImovelStr] = useState<string>('');
+  const [valorEntradaStr, setValorEntradaStr] = useState<string>('');
+  const [prazoAnos] = useState<number>(35);
+
+  // 2. Critérios Oficiais da Caixa (iniciam sem seleções pré-marcadas e zerados)
+  const [modoTitulares, setModoTitulares] = useState<'sozinho' | 'compor' | null>(null);
+  const comporRenda = modoTitulares === 'compor';
+
   const [cpf1, setCpf1] = useState<string>('');
-  const [renda1, setRenda1] = useState<number>(1880);
-  const [dataNascimento1, setDataNascimento1] = useState<string>('1996-05-15');
-  const [saldoFgts1, setSaldoFgts1] = useState<number>(5000);
+  const [renda1Str, setRenda1Str] = useState<string>('');
+  const [dataNascimento1] = useState<string>('');
+  const [saldoFgts1Str, setSaldoFgts1Str] = useState<string>('');
 
   const [cpf2, setCpf2] = useState<string>('');
-  const [renda2, setRenda2] = useState<number>(1500);
-  const [dataNascimento2, setDataNascimento2] = useState<string>('1998-08-20');
-  const [saldoFgts2, setSaldoFgts2] = useState<number>(3000);
+  const [renda2Str, setRenda2Str] = useState<string>('');
+  const [dataNascimento2] = useState<string>('');
+  const [saldoFgts2Str, setSaldoFgts2Str] = useState<string>('');
 
-  // 2º Critério: Mais de 3 anos de carteira (FGTS) -> Redutor
-  const [tem3AnosFgts, setTem3AnosFgts] = useState<boolean>(true);
+  // 2º Critério: Mais de 3 anos de carteira (FGTS) -> Redutor de Juros
+  const [tem3AnosFgts, setTem3AnosFgts] = useState<boolean>(false);
 
-  // 3º Critério: Tipo de Ocupação
-  const [tipoOcupacao, setTipoOcupacao] = useState<'clt' | 'autonomo' | 'servidor' | 'empresario'>('clt');
+  // 3º Critério: Tipo de Ocupação (sem pré-seleção)
+  const [tipoOcupacao, setTipoOcupacao] = useState<'clt' | 'autonomo' | 'servidor' | 'empresario' | ''>('');
 
   // 4º Critério: Declaração de IRPF
-  const [declaraIrpf, setDeclaraIrpf] = useState<boolean>(true);
+  const [declaraIrpf, setDeclaraIrpf] = useState<boolean>(false);
 
   // 5º Critério: Dependente menor de idade
-  const [temDependenteMenor, setTemDependenteMenor] = useState<boolean>(true);
+  const [temDependenteMenor, setTemDependenteMenor] = useState<boolean>(false);
 
   // 6º Critério: Compra do primeiro imóvel
-  const [primeiroImovel, setPrimeiroImovel] = useState<boolean>(true);
+  const [primeiroImovel, setPrimeiroImovel] = useState<boolean>(false);
 
   // Cheque Casa Paulista (SP)
   const [incluirCasaPaulista, setIncluirCasaPaulista] = useState<boolean>(false);
+
+  const valorImovel = toNumber(valorImovelStr);
+  const valorEntrada = toNumber(valorEntradaStr);
+  const renda1 = toNumber(renda1Str);
+  const saldoFgts1 = toNumber(saldoFgts1Str);
+  const renda2 = toNumber(renda2Str);
+  const saldoFgts2 = toNumber(saldoFgts2Str);
 
   // Máscara de CPF
   const formatarCpf = (valor: string) => {
@@ -58,19 +81,22 @@ export default function Simulador() {
 
   // Atalhos rápidos de entrada
   const handleSetEntradaPercent = (pct: number) => {
-    setValorEntrada(Math.round((valorImovel * pct) / 100));
+    if (valorImovel <= 0) {
+      toast.info('Informe primeiro o valor do imóvel.');
+      return;
+    }
+    setValorEntradaStr(String(Math.round((valorImovel * pct) / 100)));
   };
 
-  // URL Params
+  // URL Params (apenas preenche o valor do imóvel caso venha de um anúncio específico)
   useEffect(() => {
     if (typeof window !== 'undefined') {
       const params = new URLSearchParams(window.location.search);
       const val = params.get('valor');
       if (val) {
         const parsed = parseFloat(val);
-        if (!isNaN(parsed) && parsed >= 100000) {
-          setValorImovel(parsed);
-          setValorEntrada(Math.round(parsed * 0.10));
+        if (!isNaN(parsed) && parsed > 0) {
+          setValorImovelStr(String(Math.round(parsed)));
         }
       }
     }
@@ -116,6 +142,9 @@ export default function Simulador() {
     temDependenteMenor, primeiroImovel, incluirCasaPaulista
   ]);
 
+  const ocupacaoTexto = tipoOcupacao ? tipoOcupacao.toUpperCase() : 'Não informado';
+  const aguardandoDados = resultado.rendaFamiliarTotal <= 0 || valorImovel <= 0;
+
   const handleCopiar = () => {
     const difMsg = resultado.diferencaRestante > 0 
       ? `Diferença Restante: R$ ${resultado.diferencaRestante.toLocaleString('pt-BR')} (em 36x de ~R$ ${resultado.parcelamentoConstrutoraEstimado36x.toLocaleString('pt-BR')} na obra)`
@@ -124,7 +153,7 @@ export default function Simulador() {
     const texto = `Simulação Habitacional Caixa 2026 - ADJ'S Imóveis\n` +
       `Imóvel: R$ ${valorImovel.toLocaleString('pt-BR')}\n` +
       `Renda Familiar: R$ ${resultado.rendaFamiliarTotal.toLocaleString('pt-BR')}/mês (Parcela Morando: R$ ${resultado.parcelaMaximaPermitida.toLocaleString('pt-BR')})\n` +
-      `Financiamento Caixa: R$ ${resultado.financiamentoEfetivoEscolhido.toLocaleString('pt-BR')} (${resultado.descontoJurosFgtsAplicado ? '420m c/ redutor' : '420m s/ redutor'})\n` +
+      `Financiamento Caixa: R$ ${resultado.financiamentoEfetivoEscolhido.toLocaleString('pt-BR')} (${tem3AnosFgts ? '420m c/ redutor' : '420m s/ redutor'})\n` +
       `Subsídio Federal MCMV: R$ ${resultado.subsidioEstimado.toLocaleString('pt-BR')}\n` +
       (resultado.chequeCasaPaulista > 0 ? `Cheque Casa Paulista: R$ ${resultado.chequeCasaPaulista.toLocaleString('pt-BR')}\n` : '') +
       `Entrada Informada: R$ ${resultado.valorEntradaInformada.toLocaleString('pt-BR')}\n` +
@@ -153,7 +182,7 @@ export default function Simulador() {
       `💳 *Parcela Morando (30%):* R$ ${resultado.parcelaMaximaPermitida.toLocaleString('pt-BR')}/mês%0A` +
       `%0A` +
       `📊 *RECURSOS OFICIAIS DA TABELA CAIXA:*%0A` +
-      `🏦 *Financiamento Aprovado (${resultado.descontoJurosFgtsAplicado ? '420m c/ redutor' : '420m s/ redutor'}):* R$ ${resultado.financiamentoEfetivoEscolhido.toLocaleString('pt-BR')}%0A` +
+      `🏦 *Financiamento Aprovado (${tem3AnosFgts ? '420m c/ redutor' : '420m s/ redutor'}):* R$ ${resultado.financiamentoEfetivoEscolhido.toLocaleString('pt-BR')}%0A` +
       `${resultado.subsidioEstimado > 0 ? `🎁 *Subsídio Federal MCMV:* R$ ${resultado.subsidioEstimado.toLocaleString('pt-BR')}%0A` : ''}` +
       casaPaulistaMsg +
       `💵 *Entrada Informada:* R$ ${resultado.valorEntradaInformada.toLocaleString('pt-BR')} ${resultado.saldoFgtsTotal > 0 ? `(com R$ ${resultado.saldoFgtsTotal.toLocaleString('pt-BR')} de FGTS)` : ''}%0A` +
@@ -166,8 +195,9 @@ export default function Simulador() {
       `📋 *CRITÉRIOS:*%0A` +
       `• CPF: ${cpf1 || 'Não informado'}%0A` +
       (comporRenda && cpf2 ? `• CPF 2º Titular: ${cpf2}%0A` : '') +
-      `• 3+ Anos FGTS: ${tem3AnosFgts ? 'Sim (Coluna Com Redutor)' : 'Não'}%0A` +
-      `• Ocupação: ${tipoOcupacao.toUpperCase()}%0A` +
+      `• 3+ Anos FGTS: ${tem3AnosFgts ? 'Sim (Coluna Com Redutor)' : 'Não (Sem Redutor)'}%0A` +
+      `• Ocupação: ${ocupacaoTexto}%0A` +
+      `• Declara IRPF: ${declaraIrpf ? 'Sim' : 'Não'}%0A` +
       `• Dependente Menor: ${temDependenteMenor ? 'Sim (Cota Máxima)' : 'Não'}%0A` +
       `• Primeiro Imóvel: ${primeiroImovel ? 'Sim (50% Cartório)' : 'Não'}%0A` +
       `%0A` +
@@ -209,29 +239,43 @@ export default function Simulador() {
                   </div>
                   <div>
                     <h2 className="text-lg font-serif font-semibold text-white">Valor do Imóvel & Entrada</h2>
-                    <p className="text-xs text-slate-400">Ajuste o valor pretendido e o montante de entrada disponível</p>
+                    <p className="text-xs text-slate-400">Informe o valor do imóvel pretendido e a entrada disponível</p>
                   </div>
                 </div>
 
-                {/* Slider Valor do Imóvel */}
+                {/* Valor do Imóvel (Input numérico + Slider sincronizado) */}
                 <div className="space-y-3">
                   <div className="flex justify-between items-center text-sm">
-                    <label className="font-medium text-slate-300">Custo Total do Imóvel:</label>
+                    <label className="font-medium text-slate-300">Custo Total do Imóvel (R$):</label>
                     <span className="text-xl font-bold font-mono text-amber-400">
                       R$ {valorImovel.toLocaleString('pt-BR')}
                     </span>
                   </div>
+                  <div className="relative">
+                    <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500 font-mono text-sm">R$</span>
+                    <input
+                      type="text"
+                      inputMode="decimal"
+                      value={valorImovelStr}
+                      onChange={(e) => setValorImovelStr(sanitizeNumericInput(e.target.value))}
+                      className="w-full bg-slate-950 border border-slate-800 rounded-xl pl-12 pr-4 py-3 text-white font-mono font-semibold focus:border-amber-500 focus:outline-none"
+                      placeholder="0"
+                    />
+                  </div>
                   <input 
                     type="range" 
-                    min={120000} 
+                    min={0} 
                     max={1500000} 
                     step={5000} 
-                    value={valorImovel} 
-                    onChange={(e) => setValorImovel(Number(e.target.value))}
+                    value={Math.min(1500000, valorImovel)} 
+                    onChange={(e) => {
+                      const val = Number(e.target.value);
+                      setValorImovelStr(val === 0 ? '' : String(val));
+                    }}
                     className="w-full h-2 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-amber-500"
                   />
                   <div className="flex justify-between text-[10px] text-slate-500 font-mono">
-                    <span>R$ 120 mil (HIS)</span>
+                    <span>R$ 0</span>
                     <span>R$ 350 mil (Teto MCMV SP)</span>
                     <span>R$ 1,5 milhão (SBPE)</span>
                   </div>
@@ -248,11 +292,12 @@ export default function Simulador() {
                   <div className="relative">
                     <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500 font-mono text-sm">R$</span>
                     <input 
-                      type="number" 
-                      value={valorEntrada} 
-                      onChange={(e) => setValorEntrada(Math.max(0, Number(e.target.value) || 0))}
+                      type="text"
+                      inputMode="decimal"
+                      value={valorEntradaStr} 
+                      onChange={(e) => setValorEntradaStr(sanitizeNumericInput(e.target.value))}
                       className="w-full bg-slate-950 border border-slate-800 rounded-xl pl-12 pr-4 py-3 text-white font-mono font-semibold focus:border-amber-500 focus:outline-none"
-                      placeholder="Ex: 25000"
+                      placeholder="0"
                     />
                   </div>
                   {/* Atalhos */}
@@ -292,18 +337,18 @@ export default function Simulador() {
                   <div className="grid grid-cols-2 gap-3">
                     <button
                       type="button"
-                      onClick={() => setComporRenda(false)}
+                      onClick={() => setModoTitulares('sozinho')}
                       className={`p-3 rounded-xl border text-xs font-semibold transition-all flex items-center justify-center gap-2 cursor-pointer ${
-                        !comporRenda ? 'bg-amber-500 text-slate-950 border-amber-500 shadow-md shadow-amber-500/10' : 'bg-slate-950 text-slate-300 border-slate-800 hover:bg-slate-800'
+                        modoTitulares === 'sozinho' ? 'bg-amber-500 text-slate-950 border-amber-500 shadow-md shadow-amber-500/10' : 'bg-slate-950 text-slate-300 border-slate-800 hover:bg-slate-800'
                       }`}
                     >
                       <User className="w-4 h-4" /> Sozinho (1 Titular)
                     </button>
                     <button
                       type="button"
-                      onClick={() => setComporRenda(true)}
+                      onClick={() => setModoTitulares('compor')}
                       className={`p-3 rounded-xl border text-xs font-semibold transition-all flex items-center justify-center gap-2 cursor-pointer ${
-                        comporRenda ? 'bg-amber-500 text-slate-950 border-amber-500 shadow-md shadow-amber-500/10' : 'bg-slate-950 text-slate-300 border-slate-800 hover:bg-slate-800'
+                        modoTitulares === 'compor' ? 'bg-amber-500 text-slate-950 border-amber-500 shadow-md shadow-amber-500/10' : 'bg-slate-950 text-slate-300 border-slate-800 hover:bg-slate-800'
                       }`}
                     >
                       <Users className="w-4 h-4" /> Compor Renda (2 Titulares)
@@ -331,18 +376,22 @@ export default function Simulador() {
                     <div>
                       <label className="text-[11px] text-slate-400 block mb-1">Renda Bruta (R$):</label>
                       <input 
-                        type="number" 
-                        value={renda1} 
-                        onChange={(e) => setRenda1(Math.max(0, Number(e.target.value) || 0))}
+                        type="text"
+                        inputMode="decimal"
+                        value={renda1Str} 
+                        onChange={(e) => setRenda1Str(sanitizeNumericInput(e.target.value))}
+                        placeholder="0"
                         className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-white text-xs font-mono font-bold focus:border-amber-500 focus:outline-none"
                       />
                     </div>
                     <div>
                       <label className="text-[11px] text-slate-400 block mb-1">Saldo FGTS (R$):</label>
                       <input 
-                        type="number" 
-                        value={saldoFgts1} 
-                        onChange={(e) => setSaldoFgts1(Math.max(0, Number(e.target.value) || 0))}
+                        type="text"
+                        inputMode="decimal"
+                        value={saldoFgts1Str} 
+                        onChange={(e) => setSaldoFgts1Str(sanitizeNumericInput(e.target.value))}
+                        placeholder="0"
                         className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-emerald-400 text-xs font-mono font-semibold focus:border-amber-500 focus:outline-none"
                       />
                     </div>
@@ -370,18 +419,22 @@ export default function Simulador() {
                       <div>
                         <label className="text-[11px] text-slate-400 block mb-1">Renda Bruta (R$):</label>
                         <input 
-                          type="number" 
-                          value={renda2} 
-                          onChange={(e) => setRenda2(Math.max(0, Number(e.target.value) || 0))}
+                          type="text"
+                          inputMode="decimal"
+                          value={renda2Str} 
+                          onChange={(e) => setRenda2Str(sanitizeNumericInput(e.target.value))}
+                          placeholder="0"
                           className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-white text-xs font-mono font-bold focus:border-amber-500 focus:outline-none"
                         />
                       </div>
                       <div>
                         <label className="text-[11px] text-slate-400 block mb-1">Saldo FGTS (R$):</label>
                         <input 
-                          type="number" 
-                          value={saldoFgts2} 
-                          onChange={(e) => setSaldoFgts2(Math.max(0, Number(e.target.value) || 0))}
+                          type="text"
+                          inputMode="decimal"
+                          value={saldoFgts2Str} 
+                          onChange={(e) => setSaldoFgts2Str(sanitizeNumericInput(e.target.value))}
+                          placeholder="0"
                           className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-emerald-400 text-xs font-mono font-semibold focus:border-amber-500 focus:outline-none"
                         />
                       </div>
@@ -390,16 +443,16 @@ export default function Simulador() {
                 )}
 
                 {/* 2º Critério: 3 Anos de Registro (Redutor de Juros Caixa) */}
-                <div className="flex items-center justify-between p-4 rounded-2xl bg-slate-950 border border-slate-800">
+                <div className="flex items-center justify-between gap-4 p-4 rounded-2xl bg-slate-950 border border-slate-800">
                   <div className="space-y-0.5">
                     <span className="text-xs font-semibold text-white block">
                       2º Critério: Possui mais de 3 anos de registro sob regime do FGTS?
                     </span>
                     <p className="text-[11px] text-slate-400">
-                      Garante acesso à coluna com <strong>redutor de juros</strong> e maior valor de crédito liberado pela Caixa.
+                      Reduz a taxa em <strong>0,50% a.a.</strong> (Faixas 1 a 3) e ativa a coluna <strong>com redutor</strong>, elevando o financiamento aprovado.
                     </p>
                   </div>
-                  <label className="relative inline-flex items-center cursor-pointer">
+                  <label className="relative inline-flex items-center cursor-pointer flex-shrink-0">
                     <input 
                       type="checkbox" 
                       checked={tem3AnosFgts} 
@@ -425,7 +478,7 @@ export default function Simulador() {
                       <button
                         key={item.key}
                         type="button"
-                        onClick={() => setTipoOcupacao(item.key as any)}
+                        onClick={() => setTipoOcupacao(item.key as 'clt' | 'autonomo' | 'servidor' | 'empresario')}
                         className={`p-2.5 rounded-xl border text-xs font-semibold text-center transition-all cursor-pointer ${
                           tipoOcupacao === item.key 
                             ? 'bg-amber-500 text-slate-950 border-amber-500' 
@@ -492,8 +545,8 @@ export default function Simulador() {
                   </div>
                 </div>
 
-                {/* Cheque Casa Paulista (Toggle se renda <= 4863) */}
-                {resultado.rendaFamiliarTotal <= 4863 && (
+                {/* Cheque Casa Paulista (Toggle se renda > 0 e <= 4863) */}
+                {resultado.rendaFamiliarTotal > 0 && resultado.rendaFamiliarTotal <= 4863 && (
                   <div className="p-4 rounded-2xl bg-blue-950/30 border border-blue-500/30 flex items-center justify-between">
                     <div className="space-y-0.5">
                       <span className="inline-block px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-blue-500/20 text-blue-300">
@@ -537,9 +590,14 @@ export default function Simulador() {
                   </div>
                   <div className="text-right">
                     <span className="text-[10px] text-slate-400 uppercase tracking-widest block">Taxa Oficial</span>
-                    <span className="text-xl font-bold font-mono text-emerald-400">
+                    <span className={`text-xl font-bold font-mono ${resultado.descontoJurosFgtsAplicado ? 'text-emerald-400' : 'text-amber-300'}`}>
                       {resultado.taxaJurosNominalAnual.toFixed(2)}% a.a.
                     </span>
+                    {resultado.redutorDisponivelNaFaixa && (
+                      <span className={`block text-[10px] font-mono ${resultado.descontoJurosFgtsAplicado ? 'text-emerald-400' : 'text-slate-400'}`}>
+                        {resultado.descontoJurosFgtsAplicado ? 'Com redutor (-0,50%)' : 'Sem redutor (+0,50%)'}
+                      </span>
+                    )}
                   </div>
                 </div>
 
@@ -567,8 +625,10 @@ export default function Simulador() {
                     <span className="font-bold text-slate-300 uppercase tracking-wider text-[11px] flex items-center gap-1.5">
                       <Landmark className="w-3.5 h-3.5 text-emerald-400" /> Financiamento Aprovado Caixa
                     </span>
-                    <span className="text-[9px] bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded-full font-mono font-bold">
-                      {resultado.descontoJurosFgtsAplicado ? '420 meses com redutor' : '420 meses sem redutor'}
+                    <span className={`text-[9px] px-2 py-0.5 rounded-full font-mono font-bold ${
+                      tem3AnosFgts ? 'bg-emerald-500/20 text-emerald-300' : 'bg-slate-800 text-slate-300'
+                    }`}>
+                      {tem3AnosFgts ? '420 meses com redutor' : '420 meses sem redutor'}
                     </span>
                   </div>
 
@@ -588,17 +648,27 @@ export default function Simulador() {
                   </div>
 
                   <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-800/80 text-[11px]">
-                    <div className="p-2 rounded-xl bg-slate-900 border border-slate-800">
+                    <div className={`p-2 rounded-xl border transition-all ${
+                      tem3AnosFgts ? 'bg-emerald-500/10 border-emerald-500/40' : 'bg-slate-900 border-slate-800 opacity-75'
+                    }`}>
                       <span className="text-[10px] text-slate-400 block">Com Redutor (3+ anos FGTS):</span>
-                      <strong className="text-emerald-400 font-mono">
+                      <strong className="text-emerald-400 font-mono block">
                         R$ {resultado.finComRedutor.toLocaleString('pt-BR')}
                       </strong>
+                      <span className="text-[10px] text-emerald-300/90 font-mono">
+                        Taxa: {resultado.taxaComRedutor.toFixed(2)}% a.a.
+                      </span>
                     </div>
-                    <div className="p-2 rounded-xl bg-slate-900 border border-slate-800">
-                      <span className="text-[10px] text-slate-400 block">Sem Redutor:</span>
-                      <strong className="text-slate-300 font-mono">
+                    <div className={`p-2 rounded-xl border transition-all ${
+                      !tem3AnosFgts && resultado.rendaFamiliarTotal > 0 ? 'bg-amber-500/10 border-amber-500/40' : 'bg-slate-900 border-slate-800 opacity-75'
+                    }`}>
+                      <span className="text-[10px] text-slate-400 block">Sem Redutor (Padrão):</span>
+                      <strong className="text-slate-200 font-mono block">
                         R$ {resultado.finSemRedutor.toLocaleString('pt-BR')}
                       </strong>
+                      <span className="text-[10px] text-amber-300/90 font-mono">
+                        Taxa: {resultado.taxaSemRedutor.toFixed(2)}% a.a.
+                      </span>
                     </div>
                   </div>
                 </div>
@@ -678,105 +748,116 @@ export default function Simulador() {
                 </div>
 
                 {/* BLOCO CENTRAL: CAMPO DE DESTAQUE: DIFERENÇA RESTANTE */}
-                <div className={`p-5 rounded-2xl border transition-all ${
-                  resultado.diferencaRestante > 0 
-                    ? 'bg-gradient-to-br from-amber-500/10 via-slate-900/90 to-slate-950 border-amber-500/40' 
-                    : 'bg-gradient-to-br from-emerald-500/10 via-slate-900/90 to-slate-950 border-emerald-500/40'
-                } space-y-3`}>
-                  
-                  <div className="flex items-center justify-between">
-                    <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider ${
-                      resultado.diferencaRestante > 0 
-                        ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30' 
-                        : 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
-                    }`}>
+                {aguardandoDados ? (
+                  <div className="p-5 rounded-2xl border bg-slate-950 border-slate-800 space-y-2 text-center">
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-slate-800 text-slate-300">
+                      Aguardando preenchimento
+                    </span>
+                    <p className="text-xs text-slate-400 leading-relaxed pt-1">
+                      Informe o <strong className="text-white">valor do imóvel</strong>, sua <strong className="text-white">renda bruta</strong> e selecione os critérios ao lado para calcular o financiamento e a diferença restante.
+                    </p>
+                  </div>
+                ) : (
+                  <div className={`p-5 rounded-2xl border transition-all ${
+                    resultado.diferencaRestante > 0 
+                      ? 'bg-gradient-to-br from-amber-500/10 via-slate-900/90 to-slate-950 border-amber-500/40' 
+                      : 'bg-gradient-to-br from-emerald-500/10 via-slate-900/90 to-slate-950 border-emerald-500/40'
+                  } space-y-3`}>
+                    
+                    <div className="flex items-center justify-between">
+                      <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider ${
+                        resultado.diferencaRestante > 0 
+                          ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30' 
+                          : 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
+                      }`}>
+                        {resultado.diferencaRestante > 0 ? (
+                          <>
+                            <AlertTriangle className="w-3.5 h-3.5" /> Saldo Restante a Cobrir
+                          </>
+                        ) : (
+                          <>
+                            <ShieldCheck className="w-3.5 h-3.5" /> 100% Coberto & Viável
+                          </>
+                        )}
+                      </span>
+                      <span className="text-[11px] text-slate-400">
+                        Custo: <strong className="text-white font-mono">R$ {valorImovel.toLocaleString('pt-BR')}</strong>
+                      </span>
+                    </div>
+
+                    <div className="py-1">
+                      <span className="text-xs text-slate-300 block mb-1">
+                        {resultado.diferencaRestante > 0 ? 'Valor que fica restando de diferença:' : 'Status da Viabilidade:'}
+                      </span>
+                      <div className="flex items-baseline gap-2">
+                        <span className={`text-3xl sm:text-4xl font-extrabold font-mono tracking-tight ${
+                          resultado.diferencaRestante > 0 ? 'text-amber-300' : 'text-emerald-400'
+                        }`}>
+                          {resultado.diferencaRestante > 0 
+                            ? `R$ ${resultado.diferencaRestante.toLocaleString('pt-BR')}`
+                            : 'R$ 0 (Totalmente Coberto)'}
+                        </span>
+                        {resultado.diferencaRestante > 0 && (
+                          <span className="text-xs font-mono font-semibold text-amber-400/80">
+                            ({resultado.percentualDiferenca}% do imóvel)
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    <p className="text-xs text-slate-300 leading-relaxed pt-1 border-t border-slate-800">
                       {resultado.diferencaRestante > 0 ? (
                         <>
-                          <AlertTriangle className="w-3.5 h-3.5" /> Saldo Restante a Cobrir
+                          Pela Tabela Oficial Caixa, a renda de <strong className="text-white">R$ {resultado.rendaFamiliarTotal.toLocaleString('pt-BR')}</strong> aprova <strong className="text-white">R$ {resultado.financiamentoEfetivoEscolhido.toLocaleString('pt-BR')}</strong> ({tem3AnosFgts ? '420m c/ redutor' : '420m s/ redutor'}), que somados ao subsídio de <strong className="text-white">R$ {resultado.subsidioEstimado.toLocaleString('pt-BR')}</strong> e sua entrada de <strong className="text-white">R$ {resultado.valorEntradaInformada.toLocaleString('pt-BR')}</strong>, totalizam <strong className="text-white">R$ {resultado.totalRecursosSomados.toLocaleString('pt-BR')}</strong>. Faltam <strong className="text-amber-300">R$ {resultado.diferencaRestante.toLocaleString('pt-BR')}</strong> para o custo total de R$ {valorImovel.toLocaleString('pt-BR')}.
                         </>
                       ) : (
                         <>
-                          <ShieldCheck className="w-3.5 h-3.5" /> 100% Coberto & Viável
+                          Excelente! Seus recursos somados (<strong className="text-emerald-300">R$ {resultado.totalRecursosSomados.toLocaleString('pt-BR')}</strong>) cobrem integralmente o imóvel pretendido de <strong className="text-white">R$ {valorImovel.toLocaleString('pt-BR')}</strong>!
                         </>
                       )}
-                    </span>
-                    <span className="text-[11px] text-slate-400">
-                      Custo: <strong className="text-white font-mono">R$ {valorImovel.toLocaleString('pt-BR')}</strong>
-                    </span>
-                  </div>
+                    </p>
 
-                  <div className="py-1">
-                    <span className="text-xs text-slate-300 block mb-1">
-                      {resultado.diferencaRestante > 0 ? 'Valor que fica restando de diferença:' : 'Status da Viabilidade:'}
-                    </span>
-                    <div className="flex items-baseline gap-2">
-                      <span className={`text-3xl sm:text-4xl font-extrabold font-mono tracking-tight ${
-                        resultado.diferencaRestante > 0 ? 'text-amber-300' : 'text-emerald-400'
-                      }`}>
-                        {resultado.diferencaRestante > 0 
-                          ? `R$ ${resultado.diferencaRestante.toLocaleString('pt-BR')}`
-                          : 'R$ 0 (Totalmente Coberto)'}
-                      </span>
-                      {resultado.diferencaRestante > 0 && (
-                        <span className="text-xs font-mono font-semibold text-amber-400/80">
-                          ({resultado.percentualDiferenca}% do imóvel)
+                    {/* Soluções Práticas para a Diferença */}
+                    {resultado.diferencaRestante > 0 && (
+                      <div className="pt-2 space-y-2 border-t border-slate-800/80">
+                        <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 block">
+                          Como cobrir esta diferença:
                         </span>
-                      )}
-                    </div>
-                  </div>
-
-                  <p className="text-xs text-slate-300 leading-relaxed pt-1 border-t border-slate-800">
-                    {resultado.diferencaRestante > 0 ? (
-                      <>
-                        Pela Tabela Oficial Caixa, a renda de <strong className="text-white">R$ {resultado.rendaFamiliarTotal.toLocaleString('pt-BR')}</strong> aprova <strong className="text-white">R$ {resultado.financiamentoEfetivoEscolhido.toLocaleString('pt-BR')}</strong> ({resultado.descontoJurosFgtsAplicado ? '420m c/ redutor' : '420m s/ redutor'}), que somados ao subsídio de <strong className="text-white">R$ {resultado.subsidioEstimado.toLocaleString('pt-BR')}</strong> e sua entrada de <strong className="text-white">R$ {resultado.valorEntradaInformada.toLocaleString('pt-BR')}</strong>, totalizam <strong className="text-white">R$ {resultado.totalRecursosSomados.toLocaleString('pt-BR')}</strong>. Faltam <strong className="text-amber-300">R$ {resultado.diferencaRestante.toLocaleString('pt-BR')}</strong> para o custo total de R$ {valorImovel.toLocaleString('pt-BR')}.
-                      </>
-                    ) : (
-                      <>
-                        Excelente! Seus recursos somados (<strong className="text-emerald-300">R$ {resultado.totalRecursosSomados.toLocaleString('pt-BR')}</strong>) cobrem integralmente o imóvel pretendido de <strong className="text-white">R$ {valorImovel.toLocaleString('pt-BR')}</strong>!
-                      </>
-                    )}
-                  </p>
-
-                  {/* Soluções Práticas para a Diferença */}
-                  {resultado.diferencaRestante > 0 && (
-                    <div className="pt-2 space-y-2 border-t border-slate-800/80">
-                      <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 block">
-                        Como cobrir esta diferença:
-                      </span>
-                      <div className="space-y-1.5 text-xs text-slate-300">
-                        <div className="flex items-start gap-2 bg-slate-950/70 p-2.5 rounded-xl border border-slate-800/80">
-                          <Building className="w-4 h-4 text-amber-400 flex-shrink-0 mt-0.5" />
-                          <div>
-                            <strong className="text-white font-semibold">1. Parcelar direto com a Construtora:</strong>
-                            <p className="text-[11px] text-slate-400 mt-0.5">
-                              Este saldo de R$ {resultado.diferencaRestante.toLocaleString('pt-BR')} pode ser parcelado em até <strong>36x de ~R$ {resultado.parcelamentoConstrutoraEstimado36x.toLocaleString('pt-BR')}</strong> direto durante a obra sem juros bancários.
-                            </p>
+                        <div className="space-y-1.5 text-xs text-slate-300">
+                          <div className="flex items-start gap-2 bg-slate-950/70 p-2.5 rounded-xl border border-slate-800/80">
+                            <Building className="w-4 h-4 text-amber-400 flex-shrink-0 mt-0.5" />
+                            <div>
+                              <strong className="text-white font-semibold">1. Parcelar direto com a Construtora:</strong>
+                              <p className="text-[11px] text-slate-400 mt-0.5">
+                                Este saldo de R$ {resultado.diferencaRestante.toLocaleString('pt-BR')} pode ser parcelado em até <strong>36x de ~R$ {resultado.parcelamentoConstrutoraEstimado36x.toLocaleString('pt-BR')}</strong> direto durante a obra sem juros bancários.
+                              </p>
+                            </div>
                           </div>
-                        </div>
 
-                        <div className="flex items-start gap-2 bg-slate-950/70 p-2.5 rounded-xl border border-slate-800/80">
-                          <Users className="w-4 h-4 text-amber-400 flex-shrink-0 mt-0.5" />
-                          <div>
-                            <strong className="text-white font-semibold">2. Compor Renda Familiar:</strong>
-                            <p className="text-[11px] text-slate-400 mt-0.5">
-                              Adicione um segundo titular para elevar a capacidade de aprovação na tabela Caixa e zerar o saldo.
-                            </p>
+                          <div className="flex items-start gap-2 bg-slate-950/70 p-2.5 rounded-xl border border-slate-800/80">
+                            <Users className="w-4 h-4 text-amber-400 flex-shrink-0 mt-0.5" />
+                            <div>
+                              <strong className="text-white font-semibold">2. Compor Renda Familiar:</strong>
+                              <p className="text-[11px] text-slate-400 mt-0.5">
+                                Adicione um segundo titular para elevar a capacidade de aprovação na tabela Caixa e zerar o saldo.
+                              </p>
+                            </div>
                           </div>
-                        </div>
 
-                        <div className="flex items-start gap-2 bg-slate-950/70 p-2.5 rounded-xl border border-slate-800/80">
-                          <Landmark className="w-4 h-4 text-blue-400 flex-shrink-0 mt-0.5" />
-                          <div>
-                            <strong className="text-white font-semibold">3. FGTS Futuro & Casa Paulista:</strong>
-                            <p className="text-[11px] text-slate-400 mt-0.5">
-                              Utilize o FGTS Futuro e o Cheque Casa Paulista (R$ 16.000) para abater diretamente desse saldo.
-                            </p>
+                          <div className="flex items-start gap-2 bg-slate-950/70 p-2.5 rounded-xl border border-slate-800/80">
+                            <Landmark className="w-4 h-4 text-blue-400 flex-shrink-0 mt-0.5" />
+                            <div>
+                              <strong className="text-white font-semibold">3. FGTS Futuro & Casa Paulista:</strong>
+                              <p className="text-[11px] text-slate-400 mt-0.5">
+                                Utilize o FGTS Futuro e o Cheque Casa Paulista (R$ 16.000) para abater diretamente desse saldo.
+                              </p>
+                            </div>
                           </div>
                         </div>
                       </div>
-                    </div>
-                  )}
-                </div>
+                    )}
+                  </div>
+                )}
 
                 {/* Desconto de Cartório 1º Imóvel */}
                 {primeiroImovel && resultado.economiaPrimeiroImovelCartorio > 0 && (
