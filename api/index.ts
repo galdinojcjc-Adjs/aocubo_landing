@@ -1,5 +1,5 @@
 import express from "express";
-import { Router, Request, Response } from "express";
+import { Router } from "express";
 import { Resend } from "resend";
 
 // ─── TYPES (Inline for safety) ──────────────────────────────────────────────
@@ -32,16 +32,116 @@ export interface PropertyData {
 // ─── SERVICES ─────────────────────────────────────────────────────────────
 const AOCUBO_API_BASE = "https://api.aocubo.com/api/v1/aocubo/properties";
 
-// ─── CACHE ────────────────────────────────────────────────────────────────
-const cache = new Map<string, { data: any, timestamp: number }>();
-const CACHE_TTL = 30 * 60 * 1000; // 30 minutes
-const nameBedroomCache = new Map<string, { max: number, timestamp: number }>();
+// Bairros mapeados por região de São Paulo (grafias reais da base AoCubo)
+const REGION_NEIGHBORHOODS: Record<string, string[]> = {
+  "zona leste": [
+    "Tatuapé", "Chácara Tatuapé", "Mooca", "Alto da Mooca", "Vila Formosa", "Jardim Vila Formosa",
+    "Anália Franco", "Jardim Anália Franco", "Vila Prudente", "Vila Alpina", "Penha", "Penha de França",
+    "Vila Matilde", "Vila Carrão", "Carrão", "Itaquera", "Artur Alvim", "Cidade Líder", "Vila Ré",
+    "Aricanduva", "Jardim Aricanduva", "Vila Industrial", "São Mateus", "Sapopemba", "Vila Ema",
+    "Belém", "Belenzinho", "Água Rasa", "Vila Guilhermina", "Vila Esperança", "Cangaíba",
+    "Ermelino Matarazzo", "Ponte Rasa", "São Miguel Paulista", "Itaim Paulista", "Guaianases",
+    "José Bonifácio", "Conjunto Residencial José Bonifácio", "Parque do Carmo", "Vila Jacuí",
+    "Vila Curuçá", "Parque São Lucas", "Vila Antonieta", "Vila Nova Manchester", "Vila Gomes Cardim",
+    "Vila Azevedo", "Vila Regente Feijó", "Vila Santa Clara", "Vila Diva (Zona Leste)",
+    "Vila Invernada", "Cidade Patriarca", "Patriarca", "Parque São Rafael", "Cidade Tiradentes",
+    "Vila Campanela", "Colônia (Zona Leste)", "Chácara Santo Antônio (Zona Leste)",
+    "Jardim Ângela (Zona Leste)", "Jardim Brasília (Zona Leste)", "Jardim Jaú (Zona Leste)",
+    "Jardim Santa Terezinha (Zona Leste)", "Jardim São Carlos (Zona Leste)", "Jardim São Paulo(Zona Leste)",
+    "Vila Tolstoi", "São Lucas", "Vila Zelina", "Quinta da Paineira", "Cidade Antônio Estêvão de Carvalho"
+  ],
+  "zona sul": [
+    "Vila Mariana", "Jardim Vila Mariana", "Moema", "Moema Índios", "Moema Pássaros",
+    "Itaim Bibi", "Vila Olímpia", "Brooklin", "Brooklin Novo", "Brooklin Paulista",
+    "Campo Belo", "Saúde", "Vila da Saúde", "Bosque da Saúde", "Jardim da Saúde", "Jardim Saúde",
+    "Ipiranga", "Alto do Ipiranga", "Sacomã", "Jardim Santa Cruz (Sacomã)", "Jardim Vergueiro (Sacomã)",
+    "Jabaquara", "Jardim Jabaquara", "Parque Jabaquara", "Vila Parque Jabaquara",
+    "Santo Amaro", "Chácara Santo Antônio (Zona Sul)", "Jardim Santo Amaro", "Parque Novo Santo Amaro",
+    "Morumbi", "Jardim Morumbi", "Vila Morumbi", "Paraíso do Morumbi", "Fazenda Morumbi",
+    "Parque do Morumbi", "Jardim Fonte do Morumbi", "Jardim Parque Morumbi", "Retiro Morumbi",
+    "Super Quadra Morumbi", "Vila Andrade", "Panamby", "Vila Suzana", "Interlagos",
+    "Terceira Divisão de Interlagos", "Chácara Santo Amaro", "Socorro", "Campo Grande",
+    "Campo Limpo", "Capão Redondo", "Cidade Ademar", "Pedreira", "Cidade Dutra",
+    "Grajaú", "Cursino", "Vila Guarani (Zona Sul)", "Vila Guarani -  Jabaquara",
+    "Vila Clementino", "Mirandópolis", "Vila Gumercindo", "Vila Nova Conceição",
+    "Jardim Paulista", "Jardim Europa", "Jardim América", "Jardim Paulistano",
+    "Paraíso", "Chácara Klabin", "Klabin", "Vila Mascote", "Vila Santa Catarina",
+    "Vila Sofia", "Veleiros", "Jurubatuba", "Jardim Marajoara", "Jardim Prudência",
+    "Jardim Brasil (Zona Sul)", "Jardim Ipanema (Zona Sul)", "Jardim Lourdes (Zona Sul)",
+    "Jardim Palmares (Zona Sul)", "Jardim Primavera (Zona Sul)", "Jardim Ubirajara (Zona Sul)",
+    "Planalto Paulista", "Indianópolis", "Vila Uberabinha", "Parque Ibirapuera"
+  ],
+  "zona norte": [
+    "Santana", "Alto de Santana", "Parque Santana", "Tucuruvi", "Vila Mazzei / Tucuruvi",
+    "Vila Guilherme", "Vila Maria", "Vila Maria Alta", "Vila Maria Baixa",
+    "Casa Verde", "Casa Verde Alta", "Casa Verde Média", "Limão", "Bairro do Limão",
+    "Freguesia do Ó", "Jardim Macedo Soares (Freguesia do Ó)", "Pirituba", "Jardim Pirituba",
+    "Jardim Cidade Pirituba", "Chácara Inglesa (Zona Norte) - Pirituba",
+    "Mandaqui", "Parque Mandaqui", "Sítio do Mandaqui", "Tremembé", "Jardim Tremembé",
+    "Parque Palmas do Tremembé", "Jaçanã", "Vila Medeiros", "Vila Gustavo", "Parada Inglesa",
+    "Jardim São Paulo (Zona Norte)", "Água Fria", "Horto Florestal", "Lauzane Paulista",
+    "Cachoeirinha", "Vila Nova Cachoeirinha", "Brasilândia", "Jaraguá", "Perus",
+    "Vila Amélia (Zona Norte)", "Vila Aurora (Zona Norte)", "Vila Diva (Zona Norte)",
+    "Vila Ester (Zona Norte)", "Jardim Brasil (Zona Norte)", "Jardim Brasília (Zona Norte)",
+    "Jardim das Rosas (Zona Norte)", "Jardim do Colégio (Zona Norte)", "Jardim Paulistano (Zona Norte)",
+    "Jardim Primavera (Zona Norte)", "Jardim São João (Zona Norte)", "Jardim São José (Zona Norte)",
+    "Carandiru", "Vila Sabrina", "Parque Novo Mundo", "Edu Chaves", "Imirim", "Santa Terezinha",
+    "Chora Menino", "Vila Albertina", "Parque Edu Chaves", "Canindé"
+  ],
+  "zona oeste": [
+    "Pinheiros", "Alto de Pinheiros", "Jardim das Bandeiras/Pinheiros",
+    "Perdizes", "Jardim das Perdizes", "Pompeia", "Vila Pompéia", "Pompéia",
+    "Lapa", "Alto da Lapa", "Lapa de Baixo", "Parque da Lapa", "Parque Residencial da Lapa",
+    "Vila Ipojuca - Lapa", "Vila Romana", "Vila Leopoldina", "Barra Funda", "Várzea da Barra Funda",
+    "Água Branca", "Butantã", "Conjunto Residencial Butantã", "Vila Butantã",
+    "Jaguaré", "Rio Pequeno", "Raposo Tavares", "Vila Sônia", "Vila Sonia do Taboao",
+    "Jardim Guedala", "Cidade Jardim", "Sumaré", "Sumarezinho", "Vila Madalena",
+    "Cerqueira César", "Pacaembu", "Jardim Boa Vista (Zona Oeste)",
+    "Jardim Felicidade (Zona Oeste)", "Jardim Ipanema (Zona Oeste)",
+    "City América", "Parque São Domingos", "Jardim Bonfiglioli", "Caxingui",
+    "Previdência", "Vila Progredior", "Ferreira", "Jardim Everest", "Boaçava"
+  ],
+  "região central": [
+    "Centro", "centro", "Centro Histórico", "Centro | Santa Ifigênia",
+    "Bela Vista", "Morro Dos Ingleses - Bela Vista", "Consolação",
+    "Higienópolis", "Nova Higienópolis", "Santa Cecília", "Campos Elíseos",
+    "República", "Sé", "Liberdade", "Aclimação", "Aclimação / Liberdade",
+    "Cambuci", "Brás", "Pari", "Bom Retiro", "Luz", "Santa Ifigênia",
+    "Vila Buarque", "Glicério", "Parque Dom Pedro"
+  ]
+};
+
+function resolveRegionKey(input: string): string | null {
+  const normalized = input
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .trim();
+
+  if (normalized === "zona leste" || normalized === "zl") return "zona leste";
+  if (normalized === "zona sul" || normalized === "zs") return "zona sul";
+  if (normalized === "zona norte" || normalized === "zn") return "zona norte";
+  if (normalized === "zona oeste" || normalized === "zo") return "zona oeste";
+  if (normalized === "regiao central" || normalized === "centro" || normalized === "zona central") {
+    return "região central";
+  }
+  return null;
+}
+
+// ─── CACHE & RATE-LIMIT PROTECTION ────────────────────────────────────────
+const cache = new Map<string, { data: any; timestamp: number }>();
+const staleCache = new Map<string, any>();
+const inFlight = new Map<string, Promise<any>>();
+const CACHE_TTL = 15 * 60 * 1000; // 15 minutes
+const nameBedroomCache = new Map<string, { max: number; timestamp: number }>();
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 async function getAggregatedMaxBedrooms(name: string): Promise<number> {
-  if (!name || name === "Imóvel Premium") return 0;
-  
+  if (!name || name === "Imóvel Premium" || name.startsWith("Usado -")) return 0;
+
   const cached = nameBedroomCache.get(name);
-  if (cached && (Date.now() - cached.timestamp < CACHE_TTL)) {
+  if (cached && Date.now() - cached.timestamp < CACHE_TTL) {
     return cached.max;
   }
 
@@ -52,72 +152,124 @@ async function getAggregatedMaxBedrooms(name: string): Promise<number> {
     url.searchParams.set("size", "20");
 
     const res = await fetch(url.toString(), {
-      headers: { "Accept": "application/json", "X-Platform": "web" }
+      headers: { Accept: "application/json", "X-Platform": "web" },
     });
     if (!res.ok) return 0;
-    
+
     const data = await res.json();
     const items = data.content || [];
-    const counts = items.flatMap((item: any) => [
-      ...(item.units || []).map((u: any) => Number(u.bedrooms)),
-      Number(item.bedrooms)
-    ]).filter((n: any) => !isNaN(n));
+    const counts = items
+      .flatMap((item: any) => [
+        ...(item.units || []).map((u: any) => Number(u.bedrooms)),
+        Number(item.bedrooms),
+      ])
+      .filter((n: any) => !isNaN(n));
 
     const max = counts.length > 0 ? Math.max(0, ...counts) : 0;
     nameBedroomCache.set(name, { max, timestamp: Date.now() });
     return max;
-  } catch (err) {
-    console.error(`Error aggregating for ${name}:`, err);
+  } catch {
     return 0;
   }
 }
 
-async function fetchAocubo(endpoint: string, params: Record<string, string | number> = {}) {
+async function fetchAocubo(
+  endpoint: string,
+  params: Record<string, string | number> = {},
+  bypassCache = false
+) {
   const url = new URL(`${AOCUBO_API_BASE}${endpoint}`);
+  const staleUrl = new URL(`${AOCUBO_API_BASE}${endpoint}`);
+
   Object.entries(params).forEach(([key, val]) => {
-    if (val !== undefined) url.searchParams.set(key, String(val));
-  });
-
-  const cacheKey = url.toString();
-  const cached = cache.get(cacheKey);
-  if (cached && (Date.now() - cached.timestamp < CACHE_TTL)) {
-    return cached.data;
-  }
-
-  const response = await fetch(url.toString(), {
-    headers: {
-      "Accept": "application/json",
-      "X-Platform": "web"
+    if (val !== undefined) {
+      url.searchParams.set(key, String(val));
+      if (key !== "_t") {
+        staleUrl.searchParams.set(key, String(val));
+      }
     }
   });
 
-  if (!response.ok) {
-    if (cached) return cached.data; // Serve stale if error
-    throw new Error(`AoCubo API error: ${response.status}`);
+  const cacheKey = url.toString();
+  const staleKey = staleUrl.toString();
+
+  if (!bypassCache) {
+    const cached = cache.get(cacheKey);
+    if (cached && Date.now() - cached.timestamp < CACHE_TTL) {
+      return cached.data;
+    }
   }
 
-  const data = await response.json();
-  cache.set(cacheKey, { data, timestamp: Date.now() });
-  return data;
+  const existingPromise = inFlight.get(cacheKey);
+  if (existingPromise) {
+    return existingPromise;
+  }
+
+  const requestPromise = (async () => {
+    let lastStatus = 0;
+
+    for (let attempt = 0; attempt < 2; attempt++) {
+      if (attempt > 0) {
+        await sleep(750 * attempt);
+      }
+
+      const response = await fetch(url.toString(), {
+        headers: {
+          Accept: "application/json",
+          "X-Platform": "web",
+        },
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        cache.set(cacheKey, { data, timestamp: Date.now() });
+        staleCache.set(staleKey, data);
+        return data;
+      }
+
+      lastStatus = response.status;
+      if (response.status !== 429 && response.status < 500) {
+        break;
+      }
+    }
+
+    const fallback = cache.get(cacheKey)?.data ?? staleCache.get(staleKey);
+    if (fallback) {
+      return fallback;
+    }
+
+    throw new Error(`AoCubo API error: ${lastStatus}`);
+  })();
+
+  inFlight.set(cacheKey, requestPromise);
+  try {
+    return await requestPromise;
+  } finally {
+    inFlight.delete(cacheKey);
+  }
 }
 
 function parseDescription(desc: any): string {
   if (!desc) return "";
   if (typeof desc !== "string") return "";
-  // Try to parse Quill Delta JSON format
   if (desc.startsWith("[{") || desc.startsWith('{"')) {
     try {
       const parsed = JSON.parse(desc);
       if (Array.isArray(parsed)) {
         return parsed.map((op: any) => op.insert ?? "").join("").trim();
       }
-    } catch { }
+    } catch {}
   }
   return desc;
 }
 
-function normalizeProperty(raw: any, aggregatedMax?: number, filterBedrooms?: number, filterParkingSlots?: number): PropertyData {
-  if (!raw || typeof raw !== 'object') {
+function normalizeProperty(
+  raw: any,
+  _aggregatedMax?: number,
+  filterBedrooms?: number,
+  filterParkingSlots?: number
+): PropertyData {
+  if (!raw || typeof raw !== "object") {
     return {
       id: "err-" + Math.random().toString(36).slice(2, 6),
       title: "Erro ao carregar imóvel",
@@ -130,26 +282,27 @@ function normalizeProperty(raw: any, aggregatedMax?: number, filterBedrooms?: nu
       area: 0,
       parkingSlots: 0,
       status: "Pronto",
-      images: ["https://d2xsxph8kpxj0f.cloudfront.net/310519663366689293/jsiKnDEmDWyHsAZxshzkFX/apartment-interior-AsrdjbkKxpBi7u6wHztwSk.webp"],
+      images: [
+        "https://d2xsxph8kpxj0f.cloudfront.net/310519663366689293/jsiKnDEmDWyHsAZxshzkFX/apartment-interior-AsrdjbkKxpBi7u6wHztwSk.webp",
+      ],
       url: "",
       characteristics: [],
       units: [],
       maxBedrooms: 0,
-      type: "Apartamento"
+      type: "Apartamento",
     } as any;
   }
 
-  const id = raw.id ? String(raw.id) : (raw.slug ? raw.slug : "unidentified");
+  const id = raw.id ? String(raw.id) : raw.slug ? raw.slug : "unidentified";
   const units = Array.isArray(raw.units) ? raw.units : [];
   const mainUnit = units[0] || {};
 
   const getString = (val: any, fallback: string): string => {
-    if (typeof val === 'string') return val;
-    if (val && typeof val === 'object') return val.name || val.title || fallback;
+    if (typeof val === "string") return val;
+    if (val && typeof val === "object") return val.name || val.title || fallback;
     return fallback;
   };
 
-  // Normalize units with proper type name
   const normalizedUnits = units.map((u: any) => ({
     id: String(u.id),
     price: parseFloat(String(u.price)) || 0,
@@ -159,55 +312,64 @@ function normalizeProperty(raw: any, aggregatedMax?: number, filterBedrooms?: nu
     parkingSlots: u.parkingSlots ?? 0,
     type: (() => {
       const rawType = u.unitType?.name;
-      // Map unknown/coded types to proper names
       if (!rawType || rawType === "NR" || rawType === "N/A" || rawType === "undefined") {
         return u.bedrooms === 0 ? "Studio" : "Apartamento";
       }
       return rawType;
     })(),
     slug: u.slug || "",
-    attachments: Array.isArray(u.attachments) ? u.attachments.filter((a: any) => {
-      const url = typeof a === 'string' ? a : a?.url;
-      return typeof url === 'string' && /\.(jpg|jpeg|png|webp|gif)/i.test(url);
-    }).map((a: any) => ({ id: a.id, url: typeof a === 'string' ? a : a.url })) : []
+    attachments: Array.isArray(u.attachments)
+      ? u.attachments
+          .filter((a: any) => {
+            const url = typeof a === "string" ? a : a?.url;
+            return typeof url === "string" && /\.(jpg|jpeg|png|webp|gif)/i.test(url);
+          })
+          .map((a: any) => ({ id: a.id, url: typeof a === "string" ? a : a.url }))
+      : [],
   }));
 
-  // Filter units dynamically based on user search
   let targetUnits = normalizedUnits;
   if (filterBedrooms !== undefined) {
-      targetUnits = targetUnits.filter((u: any) => u.bedrooms === filterBedrooms);
+    targetUnits = targetUnits.filter((u: any) => u.bedrooms === filterBedrooms);
   }
   if (filterParkingSlots !== undefined) {
-      if (filterParkingSlots >= 4) {
-          targetUnits = targetUnits.filter((u: any) => u.parkingSlots >= filterParkingSlots);
-      } else {
-          targetUnits = targetUnits.filter((u: any) => u.parkingSlots === filterParkingSlots);
-      }
+    if (filterParkingSlots >= 4) {
+      targetUnits = targetUnits.filter((u: any) => u.parkingSlots >= filterParkingSlots);
+    } else {
+      targetUnits = targetUnits.filter((u: any) => u.parkingSlots === filterParkingSlots);
+    }
   }
   if (targetUnits.length === 0) targetUnits = normalizedUnits;
 
-  // Find cheapest unit for reference price AFTER filtering
   const pricedUnits = targetUnits.filter((u: any) => u.price > 0);
-  const refUnit = pricedUnits.length > 0
-    ? pricedUnits.reduce((min: any, curr: any) => curr.price < min.price ? curr : min)
-    : (targetUnits[0] || normalizedUnits[0] || { price: 0, bedrooms: 0, bathrooms: 0, livingArea: 0, parkingSlots: 0 });
+  const refUnit =
+    pricedUnits.length > 0
+      ? pricedUnits.reduce((min: any, curr: any) => (curr.price < min.price ? curr : min))
+      : targetUnits[0] ||
+        normalizedUnits[0] || {
+          price: 0,
+          bedrooms: 0,
+          bathrooms: 0,
+          livingArea: 0,
+          parkingSlots: 0,
+        };
 
   const pVal = Number(refUnit.price || raw.price || mainUnit.price || 0);
 
-  // Compute parking stats
-  const parkCounts = targetUnits.map((u: any) => Number(u.parkingSlots)).filter((n: any) => !isNaN(n));
+  const parkCounts = targetUnits
+    .map((u: any) => Number(u.parkingSlots))
+    .filter((n: any) => !isNaN(n));
   const computedMinParking = parkCounts.length > 0 ? Math.min(...parkCounts) : 0;
   const computedMaxParking = parkCounts.length > 0 ? Math.max(0, ...parkCounts) : 0;
 
-  // Collect images with metadata for better filtering
-  const propertyImages: { url: string, name: string }[] = [];
-  const unitImages: { url: string, name: string }[] = [];
+  const propertyImages: { url: string; name: string }[] = [];
+  const unitImages: { url: string; name: string }[] = [];
   const urlSet = new Set<string>();
 
   const processAttachment = (a: any, isUnit: boolean) => {
-    const url = typeof a === 'string' ? a : a?.url;
-    const name = (typeof a === 'object' && a?.name) ? String(a.name) : "";
-    if (typeof url === 'string' && /\.(jpg|jpeg|png|webp|gif)/i.test(url)) {
+    const url = typeof a === "string" ? a : a?.url;
+    const name = typeof a === "object" && a?.name ? String(a.name) : "";
+    if (typeof url === "string" && /\.(jpg|jpeg|png|webp|gif)/i.test(url)) {
       if (!urlSet.has(url)) {
         urlSet.add(url);
         if (isUnit) {
@@ -219,12 +381,10 @@ function normalizeProperty(raw: any, aggregatedMax?: number, filterBedrooms?: nu
     }
   };
 
-  // Property-level attachments usually have real photos (FACADE, LEISURE, DECORATED)
   if (Array.isArray(raw.attachments)) {
     raw.attachments.forEach((a: any) => processAttachment(a, false));
   }
 
-  // Unit-level attachments are almost ALWAYS floor plans
   units.forEach((u: any) => {
     if (Array.isArray(u.attachments)) {
       u.attachments.forEach((a: any) => processAttachment(a, true));
@@ -234,79 +394,122 @@ function normalizeProperty(raw: any, aggregatedMax?: number, filterBedrooms?: nu
     }
   });
 
-  // Surgical image categorization
   const catFacade: string[] = [];
   const catInterior: string[] = [];
   const catLeisure: string[] = [];
   const catPlans: string[] = [];
   const catOther: string[] = [];
 
-  const planKeywords = ["planta", "pavimento", "implanta", "floorplan", "layout", "humanizada", "unidade", "unid-", "unid_", "loca", "impl", "plant", "floor", "layo", "croqui"];
-  const leisureKeywords = ["academia", "fitness", "ginastica", "kids", "brinquedo", "play", "piscina", "pool", "lazer", "salao", "jogos", "quadra", "churrasqueira", "festa", "pet", "solarium", "deck", "fire", "recre", "bike", "sauna", "gourmet", "spa", "coworking", "lavanderia", "esporte"];
+  const planKeywords = [
+    "planta",
+    "pavimento",
+    "implanta",
+    "floorplan",
+    "layout",
+    "humanizada",
+    "unidade",
+    "unid-",
+    "unid_",
+    "loca",
+    "impl",
+    "plant",
+    "floor",
+    "layo",
+    "croqui",
+  ];
+  const leisureKeywords = [
+    "academia",
+    "fitness",
+    "ginastica",
+    "kids",
+    "brinquedo",
+    "play",
+    "piscina",
+    "pool",
+    "lazer",
+    "salao",
+    "jogos",
+    "quadra",
+    "churrasqueira",
+    "festa",
+    "pet",
+    "solarium",
+    "deck",
+    "fire",
+    "recre",
+    "bike",
+    "sauna",
+    "gourmet",
+    "spa",
+    "coworking",
+    "lavanderia",
+    "esporte",
+  ];
   const facadeKeywords = ["fachada", "perspectiva", "vista", "frente", "externa", "aerea", "drone", "predio"];
-  const interiorKeywords = ["living", "sala", "dormitorio", "quarto", "suite", "cozinha", "banheiro", "hall", "decorado", "interior", "varanda", "sacada", "dorm", "wc", "area de servico"];
+  const interiorKeywords = [
+    "living",
+    "sala",
+    "dormitorio",
+    "quarto",
+    "suite",
+    "cozinha",
+    "banheiro",
+    "hall",
+    "decorado",
+    "interior",
+    "varanda",
+    "sacada",
+    "dorm",
+    "wc",
+    "area de servico",
+  ];
 
   const allAttachments = [...propertyImages, ...unitImages];
-  allAttachments.forEach(item => {
+  allAttachments.forEach((item) => {
     const text = (item.url + " " + item.name).toLowerCase();
 
-    if (planKeywords.some(k => text.includes(k))) {
+    if (planKeywords.some((k) => text.includes(k))) {
       catPlans.push(item.url);
-    } else if (leisureKeywords.some(k => text.includes(k))) {
+    } else if (leisureKeywords.some((k) => text.includes(k))) {
       catLeisure.push(item.url);
-    } else if (facadeKeywords.some(k => text.includes(k))) {
+    } else if (facadeKeywords.some((k) => text.includes(k))) {
       catFacade.push(item.url);
-    } else if (interiorKeywords.some(k => text.includes(k))) {
+    } else if (interiorKeywords.some((k) => text.includes(k))) {
       catInterior.push(item.url);
     } else {
       catOther.push(item.url);
     }
   });
 
-  // Unique arrays
   const uFacade = [...new Set(catFacade)];
   const uInterior = [...new Set(catInterior)];
   const uLeisure = [...new Set(catLeisure)];
   const uPlans = [...new Set(catPlans)];
   const uOther = [...new Set(catOther)];
 
-  // Smart variety filter: Pick high-value categories for the first slots
   const images: string[] = [];
-
-  // 1. First image MUST be a Facade or Interior if possible
   if (uFacade.length > 0) images.push(uFacade.shift()!);
   else if (uInterior.length > 0) images.push(uInterior.shift()!);
 
-  // 2. Add variety for the next slots (Interiors and Facades only)
   if (uInterior.length > 0) images.push(uInterior.shift()!);
   if (uFacade.length > 0) images.push(uFacade.shift()!);
   if (uInterior.length > 0) images.push(uInterior.shift()!);
 
-  // 3. Fill with remaining interiors, facades, and other uncategorized real photos
-  images.push(...uInterior);
-  images.push(...uFacade);
-  images.push(...uOther);
+  images.push(...uInterior, ...uFacade, ...uOther, ...uLeisure, ...uPlans);
 
-  // 4. Add Leisure images BEFORE plans
-  images.push(...uLeisure);
-
-  // 5. Final slot: ALL Plans are DEFINITELY the last ones
-  images.push(...uPlans);
-
-  // Limit and unique result
   const finalImages = [...new Set(images)].slice(0, 40);
 
-  // Map status
   const statusRaw = raw.constructionStatus || raw.status || "";
   let status: "Pronto" | "Em obras" | "Breve lançamento" = "Em obras";
   if (statusRaw === "READY" || statusRaw === "ready" || statusRaw === "COMPLETE") status = "Pronto";
   else if (statusRaw === "UNDER_CONSTRUCTION") status = "Em obras";
   else if (statusRaw === "NEW_DEVELOPMENT" || statusRaw === "COMING_SOON") status = "Breve lançamento";
 
-  // Characteristics
   const characteristics = Array.isArray(raw.characteristics)
     ? raw.characteristics.map((c: any) => getString(c, ""))
-    : (Array.isArray(raw.features) ? raw.features.map((f: any) => getString(f, "")) : []);
+    : Array.isArray(raw.features)
+      ? raw.features.map((f: any) => getString(f, ""))
+      : [];
 
   return {
     id: id,
@@ -320,8 +523,8 @@ function normalizeProperty(raw: any, aggregatedMax?: number, filterBedrooms?: nu
     maxBedrooms: (() => {
       const counts = [
         ...normalizedUnits.map((u: any) => Number(u.bedrooms)),
-        Number(raw.bedrooms)
-      ].filter(n => !isNaN(n));
+        Number(raw.bedrooms),
+      ].filter((n) => !isNaN(n));
       return counts.length > 0 ? Math.max(0, ...counts) : 0;
     })(),
     bathrooms: Number(refUnit.bathrooms ?? raw.bathrooms ?? mainUnit.bathrooms ?? 0),
@@ -330,7 +533,12 @@ function normalizeProperty(raw: any, aggregatedMax?: number, filterBedrooms?: nu
     minParkingSlots: computedMinParking,
     maxParkingSlots: computedMaxParking,
     status,
-    images: finalImages.length > 0 ? finalImages : ["https://d2xsxph8kpxj0f.cloudfront.net/310519663366689293/jsiKnDEmDWyHsAZxshzkFX/apartment-interior-AsrdjbkKxpBi7u6wHztwSk.webp"],
+    images:
+      finalImages.length > 0
+        ? finalImages
+        : [
+            "https://d2xsxph8kpxj0f.cloudfront.net/310519663366689293/jsiKnDEmDWyHsAZxshzkFX/apartment-interior-AsrdjbkKxpBi7u6wHztwSk.webp",
+          ],
     url: `https://www.aocubo.com/imovel/${raw.slug || id}/${id}`,
     developer: getString(raw.developer, ""),
     characteristics,
@@ -342,7 +550,7 @@ function normalizeProperty(raw: any, aggregatedMax?: number, filterBedrooms?: nu
       const number = addr.number || addr.streetNumber || "";
       return street ? (number ? `${street}, ${number}` : street) : "";
     })(),
-    createdAt: raw.createdAt || raw.created_at || undefined
+    createdAt: raw.createdAt || raw.created_at || undefined,
   };
 }
 
@@ -359,13 +567,11 @@ propertiesRouter.get("/", async (req, res) => {
     const params: any = {
       page: page,
       size: limit,
-      "_t": isRefresh ? Date.now().toString() : Math.floor(Date.now() / (5 * 60 * 1000)).toString(),
     };
 
     if (sort === "popular" || sort === "views") {
       params["order[property.views]"] = "DESC";
     } else {
-      // Default: newest properties first
       params["order[property.createdAt]"] = "DESC";
     }
 
@@ -383,13 +589,40 @@ propertiesRouter.get("/", async (req, res) => {
       }
     }
 
-    if (req.query.neighborhood) {
-      const nbh = String(req.query.neighborhood).trim();
-      // Ignore city-level terms — all results are already from São Paulo
-      const ignoredTerms = ["são paulo", "sao paulo", "sp", "são paulo - sp", "sao paulo - sp", "são paulo/sp", "sao paulo/sp"];
-      if (!ignoredTerms.includes(nbh.toLowerCase())) {
-        params["search[neighborhood.name][value]"] = nbh;
+    const ignoredTerms = [
+      "são paulo",
+      "sao paulo",
+      "sp",
+      "são paulo - sp",
+      "sao paulo - sp",
+      "são paulo/sp",
+      "sao paulo/sp",
+    ];
+    const rawNeighborhood = req.query.neighborhood ? String(req.query.neighborhood).trim() : "";
+    const rawRegion = req.query.region ? String(req.query.region).trim() : "";
+
+    let appliedRegionFilter = false;
+    let appliedSpecificNeighborhood = false;
+
+    if (rawNeighborhood && !ignoredTerms.includes(rawNeighborhood.toLowerCase())) {
+      const regionFromText = resolveRegionKey(rawNeighborhood);
+      if (regionFromText && REGION_NEIGHBORHOODS[regionFromText]) {
+        params["search[neighborhood.name][value]"] = REGION_NEIGHBORHOODS[regionFromText].join(",");
+        params["search[neighborhood.name][type]"] = "IN";
+        appliedRegionFilter = true;
+      } else {
+        params["search[neighborhood.name][value]"] = rawNeighborhood;
         params["search[neighborhood.name][type]"] = "ILIKE";
+        appliedSpecificNeighborhood = true;
+      }
+    }
+
+    if (!appliedSpecificNeighborhood && !appliedRegionFilter && rawRegion) {
+      const regionKey = resolveRegionKey(rawRegion);
+      if (regionKey && REGION_NEIGHBORHOODS[regionKey]) {
+        params["search[neighborhood.name][value]"] = REGION_NEIGHBORHOODS[regionKey].join(",");
+        params["search[neighborhood.name][type]"] = "IN";
+        appliedRegionFilter = true;
       }
     }
 
@@ -402,7 +635,7 @@ propertiesRouter.get("/", async (req, res) => {
 
     if (req.query.status) {
       const statusMap: Record<string, string> = {
-        "Pronto": "COMPLETE",
+        Pronto: "COMPLETE",
         "Pronto para Morar": "COMPLETE",
         "Em obras": "UNDER_CONSTRUCTION",
         "Breve lançamento": "NEW_DEVELOPMENT",
@@ -414,56 +647,64 @@ propertiesRouter.get("/", async (req, res) => {
       }
     }
 
-    let data = await fetchAocubo("", params);
+    let data = await fetchAocubo("", params, isRefresh);
 
-    // Smart Fallback: If searching by neighborhood yielded 0 items, retry searching by property name
+    // Smart Fallback: If searching by specific neighborhood yielded 0 items, retry by property name
     const searchTerm = (req.query.neighborhood || req.query.q || req.query.search) as string | undefined;
-    if ((!data.content || data.content.length === 0) && searchTerm) {
+    if (!appliedRegionFilter && (!data.content || data.content.length === 0) && searchTerm) {
       const cleanTerm = String(searchTerm).trim();
-      const ignoredTerms = ["são paulo", "sao paulo", "sp", "são paulo - sp", "sao paulo - sp", "são paulo/sp", "sao paulo/sp"];
       if (!ignoredTerms.includes(cleanTerm.toLowerCase())) {
         const fallbackParams = { ...params };
         delete fallbackParams["search[neighborhood.name][value]"];
         delete fallbackParams["search[neighborhood.name][type]"];
         fallbackParams["search[property.name][value]"] = cleanTerm;
         fallbackParams["search[property.name][type]"] = "ILIKE";
-        const fallbackData = await fetchAocubo("", fallbackParams);
+        const fallbackData = await fetchAocubo("", fallbackParams, isRefresh);
         if (fallbackData.content && fallbackData.content.length > 0) {
           data = fallbackData;
         }
       }
     }
 
-    const rawItems = (data.content || data.items || data.data || []).filter((item: any) => item && (item.id || item.slug));
+    const rawItems = (data.content || data.items || data.data || []).filter(
+      (item: any) => item && (item.id || item.slug)
+    );
     const total = data.totalElements || data.total || rawItems.length || 0;
     const currentPage = data.page ?? data.currentPage ?? page;
     const totalPages = data.totalPages || Math.ceil(total / limit) || 1;
 
-    // Fetch full details for items with missing price/area OR too few images for cycling
-    const properties = await Promise.all(rawItems.map(async (raw: any) => {
-      const name = raw.name || raw.title;
-      const aggregatedMax = await getAggregatedMaxBedrooms(name);
-      const filterBedrooms = req.query.bedrooms ? Number(req.query.bedrooms) : undefined;
-      const filterParkingSlots = req.query.parkingSlots !== undefined ? Number(req.query.parkingSlots) : undefined;
+    const filterBedrooms = req.query.bedrooms ? Number(req.query.bedrooms) : undefined;
+    const filterParkingSlots =
+      req.query.parkingSlots !== undefined ? Number(req.query.parkingSlots) : undefined;
 
-      let normalized = normalizeProperty(raw, aggregatedMax, filterBedrooms, filterParkingSlots);
-      // Only trigger full fetch if data is incomplete or if we have very few images (less than 3)
-      if (normalized.price === 0 || normalized.area === 0 || normalized.images.length < 3) {
+    // Normalize immediately using list payload to avoid N+1 bursts (429 Too Many Requests).
+    // Only enrich up to 3 items when price AND area are missing in the list response.
+    let enrichCount = 0;
+    const properties: PropertyData[] = [];
+    for (const raw of rawItems) {
+      const normalized = normalizeProperty(raw, undefined, filterBedrooms, filterParkingSlots);
+      if (normalized.price === 0 && normalized.area === 0 && enrichCount < 3) {
+        enrichCount++;
         try {
-          const fullData = await fetchAocubo(`/${raw.id}`);
-          return normalizeProperty(fullData, aggregatedMax, filterBedrooms, filterParkingSlots);
+          const fullData = await fetchAocubo(`/${raw.id}`, {}, isRefresh);
+          properties.push(normalizeProperty(fullData, undefined, filterBedrooms, filterParkingSlots));
+          continue;
         } catch {
-          return normalized;
+          // Keep normalized item from list
         }
       }
-      return normalized;
-    }));
+      properties.push(normalized);
+    }
+
+    if (!isRefresh) {
+      res.setHeader("Cache-Control", "public, s-maxage=60, stale-while-revalidate=300");
+    }
 
     res.json({
       properties,
       total,
       page: currentPage,
-      totalPages
+      totalPages,
     });
   } catch (error: any) {
     console.error("Properties Error:", error);
@@ -471,16 +712,28 @@ propertiesRouter.get("/", async (req, res) => {
   }
 });
 
+propertiesRouter.get("/i/:id", async (req, res) => {
+  try {
+    const data = await fetchAocubo(`/${req.params.id}`);
+    const name = data.name || data.title;
+    const aggregatedMax = await getAggregatedMaxBedrooms(name);
+    res.setHeader("Cache-Control", "public, s-maxage=120, stale-while-revalidate=600");
+    res.json(normalizeProperty(data, aggregatedMax));
+  } catch (error: any) {
+    console.error("Property ID lookup error:", error);
+    res.status(404).json({ error: "Imóvel não encontrado" });
+  }
+});
+
 propertiesRouter.get("/s/:slug", async (req, res) => {
   try {
     const slug = req.params.slug;
 
-    // Search AoCubo by property slug
     const searchData = await fetchAocubo("", {
-      page: 0,
+      page: 1,
       size: 1,
       "search[property.slug][value]": slug,
-      "search[property.slug][type]": "EQUAL"
+      "search[property.slug][type]": "EQUAL",
     });
 
     const items = searchData.content || [];
@@ -490,12 +743,11 @@ propertiesRouter.get("/s/:slug", async (req, res) => {
 
     const basicProperty = items[0];
 
-    // Now fetch full details by ID to get all images and units
     try {
       const fullData = await fetchAocubo(`/${basicProperty.id}`);
+      res.setHeader("Cache-Control", "public, s-maxage=120, stale-while-revalidate=600");
       return res.json(normalizeProperty(fullData));
     } catch {
-      // If full fetch fails, return basic data
       return res.json(normalizeProperty(basicProperty));
     }
   } catch (error: any) {
@@ -509,6 +761,7 @@ propertiesRouter.get("/:slug", async (req, res) => {
     const data = await fetchAocubo(`/${req.params.slug}`);
     const name = data.name || data.title;
     const aggregatedMax = await getAggregatedMaxBedrooms(name);
+    res.setHeader("Cache-Control", "public, s-maxage=120, stale-while-revalidate=600");
     res.json(normalizeProperty(data, aggregatedMax));
   } catch (error: any) {
     res.status(404).json({ error: "Imóvel não encontrado" });
@@ -520,25 +773,22 @@ propertiesRouter.post("/batch", async (req, res) => {
     const { ids } = req.body;
     if (!Array.isArray(ids) || ids.length === 0) return res.json({ properties: [] });
 
-    // Sanitize IDs
-    const cleanIds = ids.filter(id => id && String(id).trim().length > 0);
+    const cleanIds = ids.filter((id) => id && String(id).trim().length > 0);
     if (cleanIds.length === 0) return res.json({ properties: [] });
 
-    // Fetch each property individually to ensure we get results even if they aren't on the first page
-    const properties = await Promise.all(cleanIds.map(async (id: string) => {
-      try {
-        const data = await fetchAocubo(`/${id}`);
-        const name = data.name || data.title;
-        const aggregatedMax = await getAggregatedMaxBedrooms(name);
-        return normalizeProperty(data, aggregatedMax);
-      } catch (err) {
-        console.error(`Error fetching property ${id} in batch:`, err);
-        return null;
-      }
-    }));
+    const properties = await Promise.all(
+      cleanIds.map(async (id: string) => {
+        try {
+          const data = await fetchAocubo(`/${id}`);
+          return normalizeProperty(data);
+        } catch (err) {
+          console.error(`Error fetching property ${id} in batch:`, err);
+          return null;
+        }
+      })
+    );
 
-    // Filter out failed ones
-    res.json({ properties: properties.filter(p => p !== null) });
+    res.json({ properties: properties.filter((p) => p !== null) });
   } catch (error: any) {
     console.error("Batch Error:", error);
     res.status(500).json({ error: error.message });
@@ -568,7 +818,7 @@ contactRouter.post("/", async (req, res) => {
           <p><strong>Mensagem:</strong></p>
           <p>${message}</p>
         </div>
-      `
+      `,
     });
     res.json({ success: true });
   } catch (error: any) {

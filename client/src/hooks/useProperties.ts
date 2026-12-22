@@ -51,6 +51,7 @@ export interface UsePropertiesOptions {
     minPrice?: number;
     maxPrice?: number;
     status?: string;
+    region?: string;
     neighborhood?: string;
     parkingSlots?: number;
     sort?: string;
@@ -86,6 +87,7 @@ export function useProperties(options: UsePropertiesOptions = {}): UseProperties
             if (minPrice !== undefined) params.set("minPrice", String(minPrice));
             if (maxPrice !== undefined) params.set("maxPrice", String(maxPrice));
             if (options.status) params.set("status", options.status);
+            if (options.region) params.set("region", options.region);
             if (options.neighborhood) params.set("neighborhood", options.neighborhood);
             if (options.parkingSlots !== undefined) params.set("parkingSlots", String(options.parkingSlots));
             if (sort) params.set("sort", sort);
@@ -106,7 +108,7 @@ export function useProperties(options: UsePropertiesOptions = {}): UseProperties
 
         load();
         return () => { cancelled = true; };
-    }, [page, limit, bedrooms, minPrice, maxPrice, options.status, options.neighborhood, options.parkingSlots, tick]);
+    }, [page, limit, bedrooms, minPrice, maxPrice, options.status, options.region, options.neighborhood, options.parkingSlots, tick]);
 
     const refetch = () => setTick((t) => t + 1);
 

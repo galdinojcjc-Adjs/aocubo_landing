@@ -258,6 +258,8 @@ export default function FeaturedProperties({ filters = {}, onPageChange }: Featu
 
   const filterKey = JSON.stringify({
     neighborhood: filters.neighborhood,
+    region: filters.region,
+    parkingSlots: filters.parkingSlots,
     bedrooms: filters.bedrooms,
     minPrice: filters.minPrice,
     maxPrice: filters.maxPrice,

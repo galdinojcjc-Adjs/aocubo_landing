@@ -5,6 +5,7 @@ import { Link } from "wouter";
 
 interface HeroProps {
   onSearch: (filters: {
+    region?: string;
     neighborhood?: string;
     bedrooms?: number;
     parkingSlots?: number;
@@ -16,10 +17,13 @@ interface HeroProps {
 export default function Hero({ onSearch }: HeroProps) {
   // Persistence logic from localStorage
   const getInitialFilters = () => {
-    if (typeof window === "undefined") return { neighborhood: "", bedrooms: "0", maxPrice: "0", status: "all" };
+    if (typeof window === "undefined") {
+      return { region: "all", neighborhood: "", bedrooms: "0", parkingSlots: "0", maxPrice: "0", status: "all" };
+    }
     const stored = localStorage.getItem("adjs_last_filters");
     const lastFilters = stored ? JSON.parse(stored) : {};
     return {
+      region: lastFilters.region || "all",
       neighborhood: lastFilters.neighborhood || "",
       bedrooms: lastFilters.bedrooms || "0",
       parkingSlots: lastFilters.parkingSlots || "0",
@@ -29,14 +33,23 @@ export default function Hero({ onSearch }: HeroProps) {
   };
 
   const initial = getInitialFilters();
+  const [region, setRegion] = useState<string>(initial.region);
   const [neighborhood, setNeighborhood] = useState(initial.neighborhood);
   const [bedrooms, setBedrooms] = useState<string>(initial.bedrooms);
   const [parkingSlots, setParkingSlots] = useState<string>(initial.parkingSlots);
   const [maxPrice, setMaxPrice] = useState<string>(initial.maxPrice);
   const [status, setStatus] = useState<string>(initial.status);
 
+  const handleRegionChange = (value: string) => {
+    setRegion(value);
+    if (value !== "all" && neighborhood.trim()) {
+      setNeighborhood("");
+    }
+  };
+
   const handleSearch = () => {
     onSearch({
+      region: region === "all" ? undefined : region,
       neighborhood: neighborhood.trim() || undefined,
       bedrooms: bedrooms !== "0" ? parseInt(bedrooms) : undefined,
       parkingSlots: parkingSlots !== "0" ? (parkingSlots === "none" ? 0 : parseInt(parkingSlots)) : undefined,
@@ -49,22 +62,23 @@ export default function Hero({ onSearch }: HeroProps) {
   useEffect(() => {
     if (typeof window === "undefined") return;
     const storageObj = {
-      neighborhood: neighborhood.trim(), // Keep it clean for restoration
+      region,
+      neighborhood: neighborhood.trim(),
       bedrooms,
       parkingSlots,
       maxPrice,
-      status
+      status,
     };
     localStorage.setItem("adjs_last_filters", JSON.stringify(storageObj));
-  }, [neighborhood, bedrooms, parkingSlots, maxPrice, status]);
+  }, [region, neighborhood, bedrooms, parkingSlots, maxPrice, status]);
 
   // Auto-apply filters with debounce
   useEffect(() => {
     const timer = setTimeout(() => {
       handleSearch();
-    }, 400); // 400ms for snappier feel
+    }, 400);
     return () => clearTimeout(timer);
-  }, [neighborhood, bedrooms, parkingSlots, maxPrice, status]);
+  }, [region, neighborhood, bedrooms, parkingSlots, maxPrice, status]);
 
   return (
     <section
@@ -76,7 +90,7 @@ export default function Hero({ onSearch }: HeroProps) {
     >
       <div className="absolute inset-0 bg-slate-950/40 backdrop-blur-[2px]"></div>
 
-      <div className="relative z-10 container max-w-5xl mx-auto px-4 text-center">
+      <div className="relative z-10 container max-w-6xl mx-auto px-4 text-center">
         <h1 className="text-white text-5xl md:text-8xl mb-8 leading-tight font-serif italic drop-shadow-2xl">
           Seu novo capítulo,<br />com elegância.
         </h1>
@@ -86,8 +100,25 @@ export default function Hero({ onSearch }: HeroProps) {
         </p>
 
         {/* Search Form Container - Maximum Transparency Glass Effect */}
-        <div className="bg-white/10 backdrop-blur-3xl rounded-3xl p-4 md:p-10 shadow-2xl max-w-5xl mx-auto border border-white/20">
-          <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 md:gap-6">
+        <div className="bg-white/10 backdrop-blur-3xl rounded-3xl p-4 md:p-10 shadow-2xl max-w-6xl mx-auto border border-white/20">
+          <div className="grid grid-cols-2 lg:grid-cols-6 gap-3 md:gap-5">
+
+            <div className="col-span-2 lg:col-span-1 text-left">
+              <label className="block text-[10px] font-black text-white uppercase tracking-[0.2em] mb-2 md:mb-3 drop-shadow-md">Região</label>
+              <Select value={region} onValueChange={handleRegionChange}>
+                <SelectTrigger className="w-full border-slate-100 bg-slate-50 h-12 md:h-14 rounded-2xl focus:ring-primary/20">
+                  <SelectValue placeholder="Todas" />
+                </SelectTrigger>
+                <SelectContent className="rounded-2xl border-slate-100 shadow-xl">
+                  <SelectItem value="all" className="cursor-pointer">Todas as regiões</SelectItem>
+                  <SelectItem value="Zona Leste" className="cursor-pointer">Zona Leste</SelectItem>
+                  <SelectItem value="Zona Sul" className="cursor-pointer">Zona Sul</SelectItem>
+                  <SelectItem value="Zona Norte" className="cursor-pointer">Zona Norte</SelectItem>
+                  <SelectItem value="Zona Oeste" className="cursor-pointer">Zona Oeste</SelectItem>
+                  <SelectItem value="Região Central" className="cursor-pointer">Região Central</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
 
             <div className="col-span-2 lg:col-span-1 text-left">
               <label className="block text-[10px] font-black text-white uppercase tracking-[0.2em] mb-2 md:mb-3 drop-shadow-md">Bairro</label>
@@ -149,7 +180,7 @@ export default function Hero({ onSearch }: HeroProps) {
               </Select>
             </div>
 
-            <div className="col-span-2 lg:col-span-1">
+            <div className="col-span-1">
               <label className="block text-[10px] font-black text-white uppercase tracking-[0.2em] mb-2 md:mb-3 drop-shadow-md">Fase</label>
               <Select value={status} onValueChange={setStatus}>
                 <SelectTrigger className="w-full border-slate-100 bg-slate-50 h-12 md:h-14 rounded-2xl focus:ring-primary/20">

@@ -8,6 +8,7 @@ import Footer from "@/components/Footer";
 export default function Home() {
   const [filters, setFilters] = useState<{
     neighborhood?: string;
+    region?: string;
     bedrooms?: number;
     parkingSlots?: number;
     maxPrice?: number;
