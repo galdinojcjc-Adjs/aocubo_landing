@@ -287,6 +287,14 @@ export interface ResultadoSimulacao {
   percentualDiferenca: number;
   parcelamentoConstrutoraEstimado36x: number;
 
+  // BASE ASSERTIVA: VALOR IDEAL E RENDA IDEAL
+  valorImovelIdealCobertoHoje: number;
+  valorImovelIdealPelaRenda: number;
+  rendaIdealParaImovel: number;
+  rendaIdealAtingeTetoBanco: boolean;
+  entradaIdealParaImovel: number;
+  entradaMinimaBancoImovel: number;
+
   rendaMinimaNecessaria: number;
   comprometimentoRendaPercentual: number;
   aprovacaoEstimada: 'APROVADO' | 'ATENCAO' | 'REQUER_AJUSTE';
@@ -305,6 +313,72 @@ export function calcularIdade(dataNascimento: string): number {
     idade--;
   }
   return isNaN(idade) ? 29 : Math.max(18, Math.min(100, idade));
+}
+
+function calcularRendaIdealParaImovel(
+  valorImovel: number,
+  valorEntrada: number,
+  temRedutor: boolean,
+  temDependente: boolean,
+  incluirCasaPaulista: boolean
+): { rendaIdeal: number; atingeTetoBanco: boolean } {
+  if (valorImovel <= 0) return { rendaIdeal: 0, atingeTetoBanco: false };
+  if (valorEntrada >= valorImovel) return { rendaIdeal: 0, atingeTetoBanco: false };
+
+  const avaliaRenda = (renda: number) => {
+    const d = consultarTabelaCaixa(renda, temRedutor, temDependente);
+    const cp = renda > 0 && renda <= 4863 && incluirCasaPaulista ? 16000 : 0;
+    const tetoPct = d.faixa === 'Faixa 1' ? 0.90 : 0.80;
+    const finCap = Math.min(d.financiamento, Math.round(valorImovel * tetoPct));
+    return {
+      total: finCap + d.subsidio + cp + valorEntrada,
+      finCap,
+      d,
+    };
+  };
+
+  // 1. Tenta achar a menor renda na tabela que fecha 100% do imovel (considerando entrada + subsidio)
+  for (let i = 0; i < TABELA_CAIXA_2026.length; i++) {
+    const rowRenda = TABELA_CAIXA_2026[i].renda;
+    const res = avaliaRenda(rowRenda);
+    if (res.total >= valorImovel) {
+      let low = i === 0 ? 1 : TABELA_CAIXA_2026[i - 1].renda;
+      let high = rowRenda;
+      if (i === 0 && avaliaRenda(low).total >= valorImovel) {
+        return { rendaIdeal: 1500, atingeTetoBanco: false };
+      }
+      for (let step = 0; step < 12; step++) {
+        const mid = (low + high) / 2;
+        if (avaliaRenda(mid).total >= valorImovel) high = mid;
+        else low = mid;
+      }
+      return { rendaIdeal: Math.ceil(high / 10) * 10, atingeTetoBanco: false };
+    }
+  }
+
+  // 2. Acima de R$ 19.000 (SBPE): verifica se fecha dentro do teto de 80%
+  const tetoSbpe = Math.round(valorImovel * 0.80);
+  const finNecessario = Math.max(0, valorImovel - valorEntrada);
+  const lastRow = TABELA_CAIXA_2026[TABELA_CAIXA_2026.length - 1];
+  const lastFin = temRedutor ? lastRow.comRedutor : lastRow.semRedutor;
+
+  if (finNecessario <= tetoSbpe) {
+    const rendaExt = Math.ceil((lastRow.renda * (finNecessario / lastFin)) / 10) * 10;
+    return { rendaIdeal: rendaExt, atingeTetoBanco: false };
+  }
+
+  // 3. Mesmo elevando renda, falta entrada minima (teto de 80% do banco).
+  // Retorna a renda necessaria para financiar o teto maximo do banco (80% do imovel).
+  for (let i = 0; i < TABELA_CAIXA_2026.length; i++) {
+    const rowRenda = TABELA_CAIXA_2026[i].renda;
+    const d = consultarTabelaCaixa(rowRenda, temRedutor, temDependente);
+    if (d.financiamento >= tetoSbpe) {
+      return { rendaIdeal: Math.ceil(rowRenda / 10) * 10, atingeTetoBanco: true };
+    }
+  }
+
+  const rendaTeto = Math.ceil((lastRow.renda * (tetoSbpe / lastFin)) / 10) * 10;
+  return { rendaIdeal: rendaTeto, atingeTetoBanco: true };
 }
 
 export function calcularSimulacaoCaixa(input: SimulacaoInput): ResultadoSimulacao {
@@ -358,7 +432,38 @@ export function calcularSimulacaoCaixa(input: SimulacaoInput): ResultadoSimulaca
   const percentualDiferenca = input.valorImovel > 0 ? Number(((Math.abs(diferencaRestante) / input.valorImovel) * 100).toFixed(1)) : 0;
   const parcelamentoConstrutoraEstimado36x = diferencaRestante > 0 ? Math.round(diferencaRestante / 36) : 0;
 
-  // 6. Beneficio Primeiro Imovel (Cartorio)
+  // 6. Base Assertiva: Valor Ideal do Imovel e Renda / Entrada Ideais
+  const recursosSemFinanciamento = dadosCaixa.subsidio + chequeCasaPaulista + valorEntradaInformada;
+  const tetoImovelComEntradaAtual = Math.floor(recursosSemFinanciamento / (1 - tetoFinPct));
+  const valorImovelIdealCobertoHoje =
+    rendaFamiliar > 0
+      ? Math.min(dadosCaixa.financiamento + recursosSemFinanciamento, tetoImovelComEntradaAtual)
+      : 0;
+  const valorImovelIdealPelaRenda =
+    rendaFamiliar > 0
+      ? Math.max(valorImovelIdealCobertoHoje, Math.round(dadosCaixa.financiamento / tetoFinPct))
+      : 0;
+
+  const { rendaIdeal: rendaIdealParaImovel, atingeTetoBanco: rendaIdealAtingeTetoBanco } =
+    calcularRendaIdealParaImovel(
+      input.valorImovel,
+      valorEntradaInformada,
+      tem3AnosFgts,
+      input.temDependenteMenor,
+      Boolean(input.incluirCasaPaulista)
+    );
+
+  const entradaIdealParaImovel =
+    input.valorImovel > 0
+      ? Math.max(0, Math.round(input.valorImovel - finEfetivo - dadosCaixa.subsidio - chequeCasaPaulista))
+      : 0;
+  const pctEntradaMinima = rendaIdealParaImovel > 0 && rendaIdealParaImovel <= 3200 ? 0.10 : 0.20;
+  const entradaMinimaBancoImovel =
+    input.valorImovel > 0
+      ? Math.max(0, Math.round(input.valorImovel * pctEntradaMinima) - dadosCaixa.subsidio - chequeCasaPaulista)
+      : 0;
+
+  // 7. Beneficio Primeiro Imovel (Cartorio)
   let economiaPrimeiroImovelCartorio = 0;
   if (input.primeiroImovel && input.valorImovel > 0) {
     economiaPrimeiroImovelCartorio = Math.round(input.valorImovel * 0.006);
@@ -416,6 +521,12 @@ export function calcularSimulacaoCaixa(input: SimulacaoInput): ResultadoSimulaca
     statusDiferenca,
     percentualDiferenca,
     parcelamentoConstrutoraEstimado36x,
+    valorImovelIdealCobertoHoje,
+    valorImovelIdealPelaRenda,
+    rendaIdealParaImovel,
+    rendaIdealAtingeTetoBanco,
+    entradaIdealParaImovel,
+    entradaMinimaBancoImovel,
     rendaMinimaNecessaria: dadosCaixa.parcela > 0 ? Math.round(dadosCaixa.parcela / 0.30) : 0,
     comprometimentoRendaPercentual: rendaFamiliar > 0 ? Number(((dadosCaixa.parcela / rendaFamiliar) * 100).toFixed(1)) : 0,
     aprovacaoEstimada: rendaFamiliar <= 0 ? 'REQUER_AJUSTE' : (diferencaRestante > 0 ? 'ATENCAO' : 'APROVADO'),

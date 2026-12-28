@@ -5,7 +5,7 @@ import {
   User, Users, CheckCircle2, ShieldCheck, 
   AlertTriangle, Copy, MessageCircle, FileText,
   DollarSign, Wallet, Gift, Award,
-  Landmark, Building
+  Landmark, Building, Target
 } from 'lucide-react';
 import { calcularSimulacaoCaixa, SimulacaoInput, ResultadoSimulacao } from '@/utils/caixaCalculator';
 import { toast } from 'sonner';
@@ -144,11 +144,16 @@ export default function Simulador() {
 
   const ocupacaoTexto = tipoOcupacao ? tipoOcupacao.toUpperCase() : 'Não informado';
   const aguardandoDados = resultado.rendaFamiliarTotal <= 0 || valorImovel <= 0;
+  const mostrarBaseIdeal = valorImovel > 0 || resultado.rendaFamiliarTotal > 0;
 
   const handleCopiar = () => {
     const difMsg = resultado.diferencaRestante > 0 
       ? `Diferença Restante: R$ ${resultado.diferencaRestante.toLocaleString('pt-BR')} (em 36x de ~R$ ${resultado.parcelamentoConstrutoraEstimado36x.toLocaleString('pt-BR')} na obra)`
       : `Status: 100% Coberto pela Tabela Caixa`;
+
+    const baseIdealMsg =
+      (resultado.rendaIdealParaImovel > 0 ? `Renda Ideal para este Imóvel: R$ ${resultado.rendaIdealParaImovel.toLocaleString('pt-BR')}/mês\n` : '') +
+      (resultado.valorImovelIdealCobertoHoje > 0 ? `Imóvel Ideal Coberto Hoje: R$ ${resultado.valorImovelIdealCobertoHoje.toLocaleString('pt-BR')}\n` : '');
 
     const texto = `Simulação Habitacional Caixa 2026 - ADJ'S Imóveis\n` +
       `Imóvel: R$ ${valorImovel.toLocaleString('pt-BR')}\n` +
@@ -160,6 +165,7 @@ export default function Simulador() {
       `Total Recursos Somados: R$ ${resultado.totalRecursosSomados.toLocaleString('pt-BR')}\n` +
       `----------------------------------------\n` +
       `${difMsg}\n` +
+      baseIdealMsg +
       `Taxa Oficial: ${resultado.taxaJurosNominalAnual.toFixed(2)}% a.a. [${resultado.enquadramento}]\n` +
       `Atendimento ADJ'S Imóveis: WhatsApp (11) 99513-7769`;
 
@@ -175,6 +181,9 @@ export default function Simulador() {
       : `✅ *Status:* 100% Coberto e Viável pela Tabela Caixa!%0A`;
 
     const casaPaulistaMsg = resultado.chequeCasaPaulista > 0 ? `🏛️ *Cheque Casa Paulista:* R$ ${resultado.chequeCasaPaulista.toLocaleString('pt-BR')}%0A` : '';
+    const baseIdealWa =
+      (resultado.rendaIdealParaImovel > 0 ? `🎯 *Renda Ideal para este Imóvel:* R$ ${resultado.rendaIdealParaImovel.toLocaleString('pt-BR')}/mês%0A` : '') +
+      (resultado.valorImovelIdealCobertoHoje > 0 ? `🏠 *Imóvel Ideal para o Perfil Atual:* R$ ${resultado.valorImovelIdealCobertoHoje.toLocaleString('pt-BR')}%0A` : '');
 
     const texto = `🧮 *Simulação Habitacional Caixa (Tabela Oficial Abril/2026) - ADJ'S Imóveis* 🏢%0A%0A` +
       `📍 *Valor do Imóvel Pretendido:* R$ ${valorImovel.toLocaleString('pt-BR')}%0A` +
@@ -190,6 +199,7 @@ export default function Simulador() {
       `%0A` +
       `⚖️ *ANÁLISE DE DIFERENÇA:*%0A` +
       difTexto +
+      baseIdealWa +
       `%0A` +
       `🏷️ *Taxa Nominal Oficial:* ${resultado.taxaJurosNominalAnual.toFixed(2)}% a.a. [${resultado.enquadramento}]%0A` +
       `📋 *CRITÉRIOS:*%0A` +
@@ -854,6 +864,80 @@ export default function Simulador() {
                             </div>
                           </div>
                         </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {/* BLOCO: VALOR IDEAL & RENDA IDEAL (Base Assertiva) */}
+                {mostrarBaseIdeal && (
+                  <div className="p-4 sm:p-5 rounded-2xl bg-slate-950 border border-amber-500/30 space-y-3">
+                    <div className="flex items-center justify-between border-b border-slate-800 pb-2">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-amber-400 flex items-center gap-1.5">
+                        <Target className="w-4 h-4" /> Base Assertiva: Valores & Renda Ideal
+                      </span>
+                      <span className="text-[10px] font-mono text-slate-400">Tabela Caixa 2026</span>
+                    </div>
+
+                    {valorImovel > 0 && (
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <div className="p-3 rounded-xl bg-slate-900/90 border border-slate-800">
+                          <span className="text-[10px] text-slate-400 block">Renda Familiar Ideal p/ este Imóvel:</span>
+                          <strong className="text-base font-mono text-amber-300 block mt-0.5">
+                            {resultado.rendaIdealParaImovel > 0
+                              ? `R$ ${resultado.rendaIdealParaImovel.toLocaleString('pt-BR')}/mês`
+                              : 'Coberto pela Entrada'}
+                          </strong>
+                          <span className="text-[10px] text-slate-400 block mt-0.5">
+                            {resultado.rendaIdealAtingeTetoBanco
+                              ? `Para teto Caixa + entrada mín. R$ ${resultado.entradaMinimaBancoImovel.toLocaleString('pt-BR')}`
+                              : 'Fecha 100% mantendo a entrada informada'}
+                          </span>
+                        </div>
+
+                        <div className="p-3 rounded-xl bg-slate-900/90 border border-slate-800">
+                          <span className="text-[10px] text-slate-400 block">Entrada Ideal p/ sua Renda Atual:</span>
+                          <strong className="text-base font-mono text-white block mt-0.5">
+                            R$ {resultado.entradaIdealParaImovel.toLocaleString('pt-BR')}
+                          </strong>
+                          <span className="text-[10px] text-slate-400 block mt-0.5">
+                            Mínima Caixa (c/ subsídio): R$ {resultado.entradaMinimaBancoImovel.toLocaleString('pt-BR')}
+                          </span>
+                        </div>
+                      </div>
+                    )}
+
+                    {resultado.rendaFamiliarTotal > 0 && (
+                      <div className="p-3 rounded-xl bg-emerald-500/5 border border-emerald-500/20 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <div>
+                          <span className="text-[10px] uppercase tracking-wider text-emerald-400 font-bold block">
+                            Imóvel Ideal para o seu Perfil Hoje
+                          </span>
+                          <div className="flex flex-wrap items-baseline gap-2 mt-0.5">
+                            <strong className="text-lg font-mono text-emerald-300">
+                              {resultado.valorImovelIdealCobertoHoje > 0
+                                ? `Até R$ ${resultado.valorImovelIdealCobertoHoje.toLocaleString('pt-BR')}`
+                                : `Potencial até R$ ${resultado.valorImovelIdealPelaRenda.toLocaleString('pt-BR')}`}
+                            </strong>
+                            {resultado.valorImovelIdealCobertoHoje > 0 &&
+                              resultado.valorImovelIdealPelaRenda > resultado.valorImovelIdealCobertoHoje && (
+                                <span className="text-[10px] text-slate-400 font-mono">
+                                  (potencial c/ 20% ent.: R$ {resultado.valorImovelIdealPelaRenda.toLocaleString('pt-BR')})
+                                </span>
+                              )}
+                          </div>
+                        </div>
+
+                        {resultado.valorImovelIdealCobertoHoje > 0 &&
+                          resultado.valorImovelIdealCobertoHoje !== valorImovel && (
+                            <button
+                              type="button"
+                              onClick={() => setValorImovelStr(String(resultado.valorImovelIdealCobertoHoje))}
+                              className="px-3 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 text-[11px] font-semibold transition-colors cursor-pointer flex-shrink-0"
+                            >
+                              Simular nesse valor
+                            </button>
+                          )}
                       </div>
                     )}
                   </div>

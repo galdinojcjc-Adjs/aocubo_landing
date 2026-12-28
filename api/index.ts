@@ -697,7 +697,7 @@ propertiesRouter.get("/", async (req, res) => {
     }
 
     if (!isRefresh) {
-      res.setHeader("Cache-Control", "public, s-maxage=60, stale-while-revalidate=300");
+      res.setHeader("Cache-Control", "public, s-maxage=120, stale-while-revalidate=600");
     }
 
     res.json({
@@ -805,7 +805,7 @@ contactRouter.post("/", async (req, res) => {
     const resend = new Resend(apiKey);
     await resend.emails.send({
       from: "ADJ'S Imóveis <onboarding@resend.dev>",
-      to: ["marketing@aocubo.com"],
+      to: [process.env.CONTACT_EMAIL || "galdinojc.jc@gmail.com"],
       subject: `Novo Lead: ${name}`,
       html: `
         <div style="font-family: sans-serif; color: #333;">

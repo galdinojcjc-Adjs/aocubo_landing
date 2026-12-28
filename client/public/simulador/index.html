@@ -3,8 +3,17 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <link rel="icon" href="/favicon.ico" />
+  <link rel="icon" type="image/png" href="/pwa-icon-192.png" />
+  <link rel="apple-touch-icon" href="/pwa-icon-192.png" />
   <title>Simulador de Financiamento Caixa 2026 - ADJ'S Imóveis</title>
+  <meta name="description" content="Simule seu financiamento habitacional Caixa Econômica Federal 2026 (MCMV e SBPE) com cálculo de renda ideal, subsídio e valor de entrada." />
+  <link rel="canonical" href="https://www.adjsimoveisfamilia.com.br/simulador" />
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="pt_BR" />
+  <meta property="og:title" content="Simulador Habitacional Caixa 2026 - ADJ'S Imóveis" />
+  <meta property="og:description" content="Descubra seu financiamento aprovado, subsídio atualizado e renda ideal para o seu imóvel." />
+  <meta property="og:url" content="https://www.adjsimoveisfamilia.com.br/simulador" />
+  <meta property="og:image" content="https://www.adjsimoveisfamilia.com.br/hero-luxury.png" />
   
   <!-- Fontes Oficiais ADJ'S Imóveis -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -607,6 +616,42 @@
 
           </div>
 
+          <!-- BASE ASSERTIVA: VALOR IDEAL & RENDA IDEAL -->
+          <div id="boxBaseIdeal" class="hidden p-4 sm:p-5 rounded-2xl bg-slate-950 border border-primary/30 space-y-3">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+              <span class="text-[11px] font-bold uppercase tracking-wider text-primary flex items-center gap-1.5">
+                <i data-lucide="target" class="w-4 h-4"></i> Base Assertiva: Valores & Renda Ideal
+              </span>
+              <span class="text-[10px] font-mono text-slate-400">Tabela Caixa 2026</span>
+            </div>
+
+            <div id="gridRendaEntradaIdeal" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div class="p-3 rounded-xl bg-slate-900/90 border border-slate-800">
+                <span class="text-[10px] text-slate-400 block">Renda Familiar Ideal p/ este Imóvel:</span>
+                <strong id="resRendaIdealImovel" class="text-base font-mono text-amber-300 block mt-0.5">R$ 0/mês</strong>
+                <span id="subRendaIdealImovel" class="text-[10px] text-slate-400 block mt-0.5"></span>
+              </div>
+              <div class="p-3 rounded-xl bg-slate-900/90 border border-slate-800">
+                <span class="text-[10px] text-slate-400 block">Entrada Ideal p/ sua Renda Atual:</span>
+                <strong id="resEntradaIdealImovel" class="text-base font-mono text-white block mt-0.5">R$ 0</strong>
+                <span id="subEntradaMinimaImovel" class="text-[10px] text-slate-400 block mt-0.5"></span>
+              </div>
+            </div>
+
+            <div id="boxImovelIdealPerfil" class="hidden p-3 rounded-xl bg-emerald-500/5 border border-emerald-500/20 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <span class="text-[10px] uppercase tracking-wider text-emerald-400 font-bold block">Imóvel Ideal para o seu Perfil Hoje</span>
+                <div class="flex flex-wrap items-baseline gap-2 mt-0.5">
+                  <strong id="resImovelIdealHoje" class="text-lg font-mono text-emerald-300">Até R$ 0</strong>
+                  <span id="subImovelIdealPotencial" class="text-[10px] text-slate-400 font-mono"></span>
+                </div>
+              </div>
+              <button type="button" id="btnAplicarValorIdeal" onclick="aplicarValorIdeal()" class="hidden px-3 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-300 text-[11px] font-semibold transition-colors cursor-pointer flex-shrink-0">
+                Simular nesse valor
+              </button>
+            </div>
+          </div>
+
           <!-- BENEFÍCIO CARTÓRIO 1º IMÓVEL -->
           <div id="boxEconomiaCartorio" class="p-3.5 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-between text-xs">
             <div class="flex items-center gap-2">
@@ -896,6 +941,67 @@
     function sincronizarSliderImovel() {
       const val = Math.max(0, parseFloat(document.getElementById('valorImovelInput').value) || 0);
       document.getElementById('valorImovelSlider').value = Math.min(2500000, val);
+    }
+
+    function aplicarValorIdeal() {
+      const ideal = state.ultimoResultado && state.ultimoResultado.valorImovelIdealCobertoHoje;
+      if (!ideal || ideal <= 0) return;
+      document.getElementById('valorImovelInput').value = String(ideal);
+      document.getElementById('valorImovelSlider').value = Math.min(2500000, ideal);
+      calcular();
+    }
+
+    function calcularRendaIdealParaImovel(valorImovel, valorEntrada, temRedutor, temDependente, incluirCasaPaulista) {
+      if (valorImovel <= 0 || valorEntrada >= valorImovel) {
+        return { rendaIdeal: 0, atingeTetoBanco: false };
+      }
+
+      const avaliaRenda = (renda) => {
+        const d = consultarTabelaCaixa(renda, temRedutor, temDependente);
+        const cp = renda > 0 && renda <= 4863 && incluirCasaPaulista ? 16000 : 0;
+        const tetoPct = d.faixa === 'Faixa 1' ? 0.90 : 0.80;
+        const finCap = Math.min(d.financiamento, Math.round(valorImovel * tetoPct));
+        return { total: finCap + d.subsidio + cp + valorEntrada, finCap, d };
+      };
+
+      for (let i = 0; i < TABELA_CAIXA_2026.length; i++) {
+        const rowRenda = TABELA_CAIXA_2026[i].renda;
+        const res = avaliaRenda(rowRenda);
+        if (res.total >= valorImovel) {
+          let low = i === 0 ? 1 : TABELA_CAIXA_2026[i - 1].renda;
+          let high = rowRenda;
+          if (i === 0 && avaliaRenda(low).total >= valorImovel) {
+            return { rendaIdeal: 1500, atingeTetoBanco: false };
+          }
+          for (let step = 0; step < 12; step++) {
+            const mid = (low + high) / 2;
+            if (avaliaRenda(mid).total >= valorImovel) high = mid;
+            else low = mid;
+          }
+          return { rendaIdeal: Math.ceil(high / 10) * 10, atingeTetoBanco: false };
+        }
+      }
+
+      const tetoSbpe = Math.round(valorImovel * 0.80);
+      const finNecessario = Math.max(0, valorImovel - valorEntrada);
+      const lastRow = TABELA_CAIXA_2026[TABELA_CAIXA_2026.length - 1];
+      const lastFin = temRedutor ? lastRow.comRedutor : lastRow.semRedutor;
+
+      if (finNecessario <= tetoSbpe) {
+        const rendaExt = Math.ceil((lastRow.renda * (finNecessario / lastFin)) / 10) * 10;
+        return { rendaIdeal: rendaExt, atingeTetoBanco: false };
+      }
+
+      for (let i = 0; i < TABELA_CAIXA_2026.length; i++) {
+        const rowRenda = TABELA_CAIXA_2026[i].renda;
+        const d = consultarTabelaCaixa(rowRenda, temRedutor, temDependente);
+        if (d.financiamento >= tetoSbpe) {
+          return { rendaIdeal: Math.ceil(rowRenda / 10) * 10, atingeTetoBanco: true };
+        }
+      }
+
+      const rendaTeto = Math.ceil((lastRow.renda * (tetoSbpe / lastFin)) / 10) * 10;
+      return { rendaIdeal: rendaTeto, atingeTetoBanco: true };
     }
 
     // Máscara dinâmica de CPF (000.000.000-00)
@@ -1198,6 +1304,76 @@
         boxDicas.classList.add('hidden');
       }
 
+      // Base Assertiva: Valor Ideal & Renda Ideal
+      const recursosSemFin = subsidioFederal + chequeCasaPaulista + totalEntradaInformada;
+      const tetoComEntrada = Math.floor(recursosSemFin / (1 - tetoFinanciavelPct));
+      const valorImovelIdealCobertoHoje = rendaFamiliar > 0
+        ? Math.min(finAprovadoTabela + recursosSemFin, tetoComEntrada)
+        : 0;
+      const valorImovelIdealPelaRenda = rendaFamiliar > 0
+        ? Math.max(valorImovelIdealCobertoHoje, Math.round(finAprovadoTabela / tetoFinanciavelPct))
+        : 0;
+
+      const { rendaIdeal: rendaIdealParaImovel, atingeTetoBanco: rendaIdealAtingeTetoBanco } = calcularRendaIdealParaImovel(
+        state.valorImovel,
+        totalEntradaInformada,
+        state.tem3AnosFgts,
+        state.temDependente,
+        state.incluirCasaPaulista
+      );
+      const entradaIdealParaImovel = state.valorImovel > 0
+        ? Math.max(0, Math.round(state.valorImovel - finEfetivo - subsidioFederal - chequeCasaPaulista))
+        : 0;
+      const pctEntradaMinima = rendaIdealParaImovel > 0 && rendaIdealParaImovel <= 3200 ? 0.10 : 0.20;
+      const entradaMinimaBancoImovel = state.valorImovel > 0
+        ? Math.max(0, Math.round(state.valorImovel * pctEntradaMinima) - subsidioFederal - chequeCasaPaulista)
+        : 0;
+
+      const boxBaseIdeal = document.getElementById('boxBaseIdeal');
+      const gridRendaEntradaIdeal = document.getElementById('gridRendaEntradaIdeal');
+      const boxImovelIdealPerfil = document.getElementById('boxImovelIdealPerfil');
+      const btnAplicarIdeal = document.getElementById('btnAplicarValorIdeal');
+
+      if (state.valorImovel > 0 || rendaFamiliar > 0) {
+        boxBaseIdeal.classList.remove('hidden');
+
+        if (state.valorImovel > 0) {
+          gridRendaEntradaIdeal.classList.remove('hidden');
+          document.getElementById('resRendaIdealImovel').innerText = rendaIdealParaImovel > 0
+            ? `R$ ${rendaIdealParaImovel.toLocaleString('pt-BR')}/mês`
+            : 'Coberto pela Entrada';
+          document.getElementById('subRendaIdealImovel').innerText = rendaIdealAtingeTetoBanco
+            ? `Para teto Caixa + entrada mín. R$ ${entradaMinimaBancoImovel.toLocaleString('pt-BR')}`
+            : 'Fecha 100% mantendo a entrada informada';
+
+          document.getElementById('resEntradaIdealImovel').innerText = `R$ ${entradaIdealParaImovel.toLocaleString('pt-BR')}`;
+          document.getElementById('subEntradaMinimaImovel').innerText = `Mínima Caixa (c/ subsídio): R$ ${entradaMinimaBancoImovel.toLocaleString('pt-BR')}`;
+        } else {
+          gridRendaEntradaIdeal.classList.add('hidden');
+        }
+
+        if (rendaFamiliar > 0) {
+          boxImovelIdealPerfil.classList.remove('hidden');
+          document.getElementById('resImovelIdealHoje').innerText = valorImovelIdealCobertoHoje > 0
+            ? `Até R$ ${valorImovelIdealCobertoHoje.toLocaleString('pt-BR')}`
+            : `Potencial até R$ ${valorImovelIdealPelaRenda.toLocaleString('pt-BR')}`;
+          document.getElementById('subImovelIdealPotencial').innerText =
+            valorImovelIdealCobertoHoje > 0 && valorImovelIdealPelaRenda > valorImovelIdealCobertoHoje
+              ? `(potencial c/ 20% ent.: R$ ${valorImovelIdealPelaRenda.toLocaleString('pt-BR')})`
+              : '';
+
+          if (valorImovelIdealCobertoHoje > 0 && valorImovelIdealCobertoHoje !== state.valorImovel) {
+            btnAplicarIdeal.classList.remove('hidden');
+          } else {
+            btnAplicarIdeal.classList.add('hidden');
+          }
+        } else {
+          boxImovelIdealPerfil.classList.add('hidden');
+        }
+      } else {
+        boxBaseIdeal.classList.add('hidden');
+      }
+
       // Cartório
       const boxCartorio = document.getElementById('boxEconomiaCartorio');
       if (state.primeiroImovel && economiaCartorio > 0) {
@@ -1263,6 +1439,8 @@
         totalRecursosSomados,
         diferencaRestante,
         pctEntrada,
+        valorImovelIdealCobertoHoje,
+        rendaIdealParaImovel,
       };
 
       lucide.createIcons();
@@ -1279,6 +1457,9 @@
         : `✅ *Status:* 100% Coberto e Viável pela Tabela Caixa!%0A`;
 
       const casaPaulistaMsg = res.chequeCasaPaulista > 0 ? `🏛️ *Cheque Casa Paulista:* R$ ${res.chequeCasaPaulista.toLocaleString('pt-BR')}%0A` : '';
+      const baseIdealWa =
+        (res.rendaIdealParaImovel > 0 ? `🎯 *Renda Ideal para este Imóvel:* R$ ${res.rendaIdealParaImovel.toLocaleString('pt-BR')}/mês%0A` : '') +
+        (res.valorImovelIdealCobertoHoje > 0 ? `🏠 *Imóvel Ideal para o Perfil Atual:* R$ ${res.valorImovelIdealCobertoHoje.toLocaleString('pt-BR')}%0A` : '');
       const ocupacaoLabel = state.ocupacao ? state.ocupacao.toUpperCase() : 'Não informado';
 
       const texto = `🧮 *Simulação Habitacional Caixa (Tabela Oficial Abril/2026) - ADJ'S Imóveis* 🏢%0A%0A` +
@@ -1295,6 +1476,7 @@
         `%0A` +
         `⚖️ *ANÁLISE DE DIFERENÇA:*%0A` +
         difTexto +
+        baseIdealWa +
         `%0A` +
         `🏷️ *Taxa Nominal Oficial:* ${res.taxaJuros.toFixed(2)}% a.a. [${res.faixa} - ${res.cat}]%0A` +
         `📋 *CRITÉRIOS DETERMINANTES:*%0A` +
@@ -1331,6 +1513,8 @@
         `Total de Recursos Somados: R$ ${res.totalRecursosSomados.toLocaleString('pt-BR')}\n` +
         `----------------------------------------\n` +
         `${difTexto}\n` +
+        (res.rendaIdealParaImovel > 0 ? `Renda Ideal para este Imóvel: R$ ${res.rendaIdealParaImovel.toLocaleString('pt-BR')}/mês\n` : '') +
+        (res.valorImovelIdealCobertoHoje > 0 ? `Imóvel Ideal Coberto Hoje: R$ ${res.valorImovelIdealCobertoHoje.toLocaleString('pt-BR')}\n` : '') +
         `Taxa Oficial: ${res.taxaJuros.toFixed(2)}% a.a. (${res.faixa}) | 420 Meses\n` +
         `Atendimento ADJ'S: WhatsApp (11) 99513-7769 • galdinojc.jc@gmail.com`;
 

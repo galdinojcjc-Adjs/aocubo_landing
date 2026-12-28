@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+
+Disallow: /admin
+Disallow: /configuracoes
+
+Sitemap: https://www.adjsimoveisfamilia.com.br/sitemap.xml
